@@ -1,0 +1,48 @@
+---
+import { render } from 'astro:content';
+import PageLayout from '../../layouts/PageLayout.astro';
+import { componentCover, componentHref, componentName, getComponents } from '../../lib/components';
+
+export async function getStaticPaths() {
+  const components = await getComponents();
+  return components.map((component, i) => ({
+    params: { id: component.id },
+    props: { component, prev: components[i - 1], next: components[i + 1] },
+  }));
+}
+
+const { component, prev, next } = Astro.props;
+const { Content } = await render(component);
+---
+
+<PageLayout
+  title={componentName(component)}
+  description={component.data.summary}
+  heroImage={componentCover(component)}
+  pageTitle={`${componentName(component)} — Mercy OS`}
+>
+  <div class="prose">
+    <Content />
+  </div>
+
+  {(prev || next) && (
+    <nav class="post-nav" aria-label="Other components">
+      {prev ? (
+        <a class="post-nav__prev" href={componentHref(prev.id)}>
+          <span>← Previous</span>
+          <strong>{componentName(prev)}</strong>
+        </a>
+      ) : (
+        <span />
+      )}
+      {next ? (
+        <a class="post-nav__next" href={componentHref(next.id)}>
+          <span>Next →</span>
+          <strong>{componentName(next)}</strong>
+        </a>
+      ) : (
+        <span />
+      )}
+    </nav>
+  )}
+</PageLayout>

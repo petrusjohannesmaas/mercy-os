@@ -1,0 +1,17 @@
+---
+import { getEntry, render } from 'astro:content';
+import PageLayout from '../layouts/PageLayout.astro';
+
+// The repo's README.md. Its first heading becomes the page title, so the page hides the copy
+// of it at the top of the body.
+const readme = await getEntry('readme', 'readme');
+if (!readme) throw new Error('README.md not found in the repo root');
+const { Content, headings } = await render(readme);
+const title = headings.find((h) => h.depth === 1)?.text ?? 'README';
+---
+
+<PageLayout title={title} pageTitle={`README — Mercy OS`}>
+  <div class="prose readme">
+    <Content />
+  </div>
+</PageLayout>

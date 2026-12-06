@@ -1,0 +1,30 @@
+---
+import { latestCommit } from '../lib/git';
+
+// The ticker shows the repo's latest commit. Without git (or with `items` given) it shows
+// `items` instead.
+interface Props {
+  items?: string[];
+}
+
+const commit = latestCommit();
+const items =
+  Astro.props.items ??
+  (commit
+    ? [`Latest commit ${commit.shortHash}`, commit.subject, `${commit.author} · ${commit.date}`]
+    : ['Mercy OS']);
+---
+
+<marquee width="100%" direction="left">
+  {
+    commit && !Astro.props.items ? (
+      <a href={commit.url} target="_blank" rel="noopener">
+        {items.map((text) => (
+          <span>{text}</span>
+        ))}
+      </a>
+    ) : (
+      items.map((text) => <span>{text}</span>)
+    )
+  }
+</marquee>

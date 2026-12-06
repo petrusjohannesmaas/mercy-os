@@ -1,0 +1,30 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import {
+  componentCover,
+  componentHref,
+  componentName,
+  getComponents,
+  issueNumber,
+} from '../../lib/components';
+
+const components = await getComponents();
+---
+
+<PageLayout
+  title="Components"
+  description="The parts of Mercy OS and what each one does."
+>
+  <div class="work-grid">
+    {
+      components.map((c, i) => (
+        <a class="work-item" href={componentHref(c.id)}>
+          <img src={componentCover(c)} alt="" loading="lazy" />
+          <div class="work-item__year">{issueNumber(i + 1)}</div>
+          <div class="work-item__title">{componentName(c)}</div>
+          <div class="work-item__summary">{c.data.summary}</div>
+        </a>
+      ))
+    }
+  </div>
+</PageLayout>

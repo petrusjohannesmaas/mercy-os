@@ -1,0 +1,67 @@
+---
+interface Props {
+  bigTitle: string;
+  // The small text at the top right of the card, such as a date or NO. 02.
+  label: string;
+  emphasis?: string;
+  headline: string;
+  cover: string;
+  // The small line under the headline, one span per item.
+  details?: string[];
+  excerpt: string;
+  href: string;
+}
+
+const { bigTitle, label, emphasis, headline, cover, details = [], excerpt, href } = Astro.props;
+
+const parts = emphasis ? headline.split('{emphasis}') : [headline];
+---
+
+<div class="blog-header">
+  <div class="blog-article header-article">
+    <div class="blog-big__title">{bigTitle}</div>
+    <div class="blog-menu small-title date">{label}</div>
+  </div>
+  <div class="blog-article">
+    <img src={cover} alt={bigTitle} />
+    <h2>
+      {
+        emphasis ? (
+          <>
+            {parts[0]}
+            <span>{emphasis}</span>
+            {parts[1]}
+          </>
+        ) : (
+          headline
+        )
+      }
+    </h2>
+    {
+      details.length > 0 && (
+        <div class="blog-detail">
+          {details.map((d) => (
+            <span>{d}</span>
+          ))}
+        </div>
+      )
+    }
+    <p>{excerpt}</p>
+    <a href={href}>
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="feather feather-corner-down-right"
+        viewBox="0 0 24 24"
+      >
+        <path d="M15 10l5 5-5 5"></path>
+        <path d="M4 4v7a4 4 0 004 4h12"></path>
+      </svg>
+      See More
+    </a>
+  </div>
+</div>

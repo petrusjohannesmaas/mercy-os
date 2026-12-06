@@ -1,0 +1,71 @@
+---
+// Hover effect for links marked `data-scramble`: the label runs through random characters for
+// a moment and then settles back on its text, left to right. The colour change is in CSS.
+// A link can name a child with `data-scramble-target` to scramble that child's text, such as
+// the title inside a home page journal card. With reduced motion only the colour changes.
+---
+
+<script>
+  const DURATION_MS = 450;
+  const FRAME_MS = 30;
+  // Letters, digits and symbols. Spaces stay put, so the words keep their shape.
+  const POOL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%&*+=/<>?!$@';
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const randomLike = (ch: string) =>
+    /\s/.test(ch) ? ch : POOL[Math.floor(Math.random() * POOL.length)];
+
+  // Wraps each text node of `el` in a span, so the animation leaves icons and other children alone.
+  const wrapText = (el: Element) =>
+    [...el.childNodes].flatMap((node) => {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) return [];
+      const span = document.createElement('span');
+      span.className = 'scramble';
+      span.textContent = node.textContent.trim();
+      node.replaceWith(span);
+      return [span];
+    });
+
+  const animate = (span: HTMLElement, text: string) => {
+    // Lock the box first, so the random letters cannot move the layout around it.
+    const singleLine = span.getClientRects().length <= 1;
+    const box = span.getBoundingClientRect();
+    span.style.width = `${box.width}px`;
+    span.style.height = `${box.height}px`;
+    if (singleLine) span.style.whiteSpace = 'nowrap';
+
+    const start = performance.now();
+    const timer = window.setInterval(() => {
+      const progress = Math.min((performance.now() - start) / DURATION_MS, 1);
+      const settled = Math.floor(progress * text.length);
+      span.textContent = [...text].map((ch, i) => (i < settled ? ch : randomLike(ch))).join('');
+      if (progress === 1) {
+        window.clearInterval(timer);
+        span.textContent = text;
+        span.style.removeProperty('width');
+        span.style.removeProperty('height');
+        span.style.removeProperty('white-space');
+        running.delete(span);
+      }
+    }, FRAME_MS);
+    running.add(span);
+  };
+
+  const running = new Set<HTMLElement>();
+
+  document.querySelectorAll<HTMLElement>('[data-scramble]').forEach((link) => {
+    const target = link.querySelector('[data-scramble-target]') ?? link;
+    const spans = wrapText(target).map((span) => ({ span, text: span.textContent ?? '' }));
+
+    const play = () => {
+      if (reduceMotion.matches) return;
+      spans.forEach(({ span, text }) => {
+        if (!running.has(span)) animate(span, text);
+      });
+    };
+
+    link.addEventListener('pointerenter', play);
+    link.addEventListener('focus', play);
+  });
+</script>

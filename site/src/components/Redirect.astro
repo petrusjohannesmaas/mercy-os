@@ -1,0 +1,22 @@
+---
+// A page that sends the browser to `to`, a path under the site's base, such as /journal.
+// It replaces Astro's `redirects` config, which leaves the base out of the target.
+interface Props {
+  to: string;
+}
+const target = `${import.meta.env.BASE_URL}${Astro.props.to}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Moved</title>
+    <meta http-equiv="refresh" content={`0;url=${target}`} />
+    <link rel="canonical" href={target} />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <a href={target}>This page moved to {target}.</a>
+  </body>
+</html>

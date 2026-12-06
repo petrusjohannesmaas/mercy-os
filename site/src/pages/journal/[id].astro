@@ -1,0 +1,63 @@
+---
+import { render } from 'astro:content';
+import PageLayout from '../../layouts/PageLayout.astro';
+import { coverUrl, formatDate, getJournal, journalHref, readTime } from '../../lib/journal';
+
+export async function getStaticPaths() {
+  const entries = await getJournal();
+  return entries.map((entry, i) => ({
+    params: { id: entry.id },
+    props: { entry, newer: entries[i - 1], older: entries[i + 1] },
+  }));
+}
+
+const { entry, newer, older } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<PageLayout
+  title={entry.data.title}
+  description={entry.data.description}
+  heroImage={coverUrl(entry)}
+  pageTitle={`${entry.data.title} — Developer Journal`}
+>
+  <div class="post-meta" slot="meta">
+    <span>No. {entry.number}</span>
+    <span>{entry.data.author}</span>
+    <span>{formatDate(entry.data.date)}</span>
+    <span>{readTime(entry)}</span>
+  </div>
+
+  {entry.data.tags.length > 0 && (
+    <div class="tag-list" slot="meta">
+      {entry.data.tags.map((tag) => (
+        <a href={`${import.meta.env.BASE_URL}/tags/${tag}`}>{tag}</a>
+      ))}
+    </div>
+  )}
+
+  <div class="prose">
+    <Content />
+  </div>
+
+  {(older || newer) && (
+    <nav class="post-nav" aria-label="Adjacent journal entries">
+      {older ? (
+        <a class="post-nav__prev" href={journalHref(older.id)}>
+          <span>← Older</span>
+          <strong>{older.data.title}</strong>
+        </a>
+      ) : (
+        <span />
+      )}
+      {newer ? (
+        <a class="post-nav__next" href={journalHref(newer.id)}>
+          <span>Newer →</span>
+          <strong>{newer.data.title}</strong>
+        </a>
+      ) : (
+        <span />
+      )}
+    </nav>
+  )}
+</PageLayout>

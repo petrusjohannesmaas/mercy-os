@@ -1,0 +1,26 @@
+---
+// A rectangular sticker in the accent colour with its top right corner peeling down. Hovering it
+// peels it a little further. The button inside links to the README.
+interface Props {
+  title?: string;
+  subtitle?: string;
+  cta?: string;
+  href?: string;
+}
+
+const {
+  title = 'What is Mercy OS?',
+  subtitle = 'How one request travels from a locked-down laptop to an agent, and what gets recorded on the way.',
+  cta = 'README.md',
+  href = `${import.meta.env.BASE_URL}/readme`,
+} = Astro.props;
+---
+
+<div class="sticker">
+  <div class="sticker__face">
+    <div class="sticker__title">{title}</div>
+    <p class="sticker__subtitle">{subtitle}</p>
+    <a class="sticker__button" href={href} data-scramble>{cta}</a>
+  </div>
+  <div class="sticker__flap" aria-hidden="true"></div>
+</div>

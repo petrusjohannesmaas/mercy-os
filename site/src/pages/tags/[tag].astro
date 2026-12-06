@@ -1,0 +1,39 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import { formatDate, getJournal, journalHref } from '../../lib/journal';
+
+export async function getStaticPaths() {
+  const entries = await getJournal();
+  const tags = new Set(entries.flatMap((e) => e.data.tags));
+  return [...tags].map((tag) => ({
+    params: { tag },
+    props: { tag, entries: entries.filter((e) => e.data.tags.includes(tag)) },
+  }));
+}
+
+const { tag, entries } = Astro.props;
+---
+
+<PageLayout
+  title={`#${tag}`}
+  description={`${entries.length} journal ${entries.length === 1 ? 'entry' : 'entries'} tagged ${tag}.`}
+>
+  <p>
+    <a href={`${import.meta.env.BASE_URL}/journal`}>← All entries</a>
+  </p>
+  <div class="post-list">
+    {entries.map((entry) => (
+      <a class="post-card post-card--plain" href={journalHref(entry.id)}>
+        <div>
+          <div class="post-card__meta">
+            <span>No. {entry.number}</span>
+            <span>{formatDate(entry.data.date)}</span>
+            <span>{entry.data.author}</span>
+          </div>
+          <h2 class="post-card__title">{entry.data.title}</h2>
+          <p class="post-card__excerpt">{entry.data.description}</p>
+        </div>
+      </a>
+    ))}
+  </div>
+</PageLayout>

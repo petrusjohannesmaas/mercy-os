@@ -1,0 +1,19 @@
+---
+import Logo from './Logo.astro';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <div class="site-footer__brand"><Logo /></div>
+    <nav class="site-footer__nav" aria-label="Footer">
+      <a data-scramble href={`${import.meta.env.BASE_URL}/`}>Home</a>
+      <a data-scramble href={`${import.meta.env.BASE_URL}/journal`}>Journal</a>
+      <a data-scramble href={`${import.meta.env.BASE_URL}/components`}>Components</a>
+      <a data-scramble href={`${import.meta.env.BASE_URL}/readme`}>README</a>
+      <a data-scramble href={`${import.meta.env.BASE_URL}/contact`}>Contact</a>
+      <a data-scramble href={`${import.meta.env.BASE_URL}/rss.xml`}>RSS</a>
+    </nav>
+    <div class="site-footer__meta">© {year} Mercy OS</div>
+  </div>
+</footer>

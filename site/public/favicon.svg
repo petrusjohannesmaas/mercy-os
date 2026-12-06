@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#0040be"/>
+  <!-- The logo's eye (Lucide eye), 48px wide in the middle of the block. The stroke is heavier
+       than the logo's so it still reads at 16px in a browser tab. -->
+  <g transform="translate(8 8) scale(2)" fill="none" stroke="#f1efed" stroke-width="2.6"
+    stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+    <circle cx="12" cy="12" r="3"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+---
+// Journal entries used to live at /blog/<slug>.
+import Redirect from '../../components/Redirect.astro';
+import { getJournal } from '../../lib/journal';
+
+export async function getStaticPaths() {
+  return (await getJournal()).map((entry) => ({ params: { id: entry.id } }));
+}
+---
+
+<Redirect to={`/journal/${Astro.params.id}`} />

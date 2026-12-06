@@ -1,0 +1,58 @@
+---
+import Marquee from './Marquee.astro';
+import Sticker from './Sticker.astro';
+import { formatDate, journalHref, type JournalEntry } from '../lib/journal';
+
+interface Props {
+  entries: JournalEntry[];
+  heading?: string;
+  // How many of the newest entries to list. One leaves room for the sticker without scrolling.
+  limit?: number;
+  seeAllHref?: string;
+}
+
+const {
+  entries,
+  heading = 'Latest Journal',
+  limit = 1,
+  seeAllHref = `${import.meta.env.BASE_URL}/journal`,
+} = Astro.props;
+---
+
+<div class="blog-part right-blog">
+  <!-- The ticker takes the height of the big titles ("Mercy", "Base"), so the heading row
+       below lines up with the "Components" row and its divider with theirs. -->
+  <div class="right-blog__ticker">
+    <Marquee />
+  </div>
+  <div class="blog-right-title-container">
+    <h2 class="blog-right-title">
+      <!-- Lucide notebook-pen -->
+      <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></svg>
+      {heading}
+    </h2>
+    <a href={seeAllHref} class="blog-right-see-all" data-scramble>See all</a>
+  </div>
+  <div class="blog-right">
+    {
+      entries.slice(0, limit).map((e) => (
+        <article class="blog-right-container">
+          <div class="blog-title-date">
+            <div class="blog-right-page">{formatDate(e.data.date)}</div>
+          </div>
+          <h3 class="blog-right-page-title">{e.data.title}</h3>
+          <a class="blog-right-read" href={journalHref(e.id)} data-scramble>
+            Read entry
+            <!-- Lucide arrow-right -->
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+          </a>
+        </article>
+      ))
+    }
+    <!-- The slot takes the rest of the column. The sticker sizes itself to it, so the column
+         never scrolls. -->
+    <div class="sticker-slot">
+      <Sticker />
+    </div>
+  </div>
+</div>

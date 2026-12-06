@@ -1,0 +1,76 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Menu from '../components/Menu.astro';
+import StickyHeader from '../components/StickyHeader.astro';
+import FeaturedArticle from '../components/FeaturedArticle.astro';
+import Sidebar from '../components/Sidebar.astro';
+import {
+  componentCover,
+  componentHref,
+  getComponents,
+  issueNumber,
+} from '../lib/components';
+import { getJournal } from '../lib/journal';
+
+const components = await getComponents();
+const journal = await getJournal();
+---
+
+<BaseLayout>
+  <div class="blog">
+    <Menu />
+    <!-- "Mercy" stays put while the cards scroll past it, so each one reads Mercy OS, Mercy Shell... -->
+    <StickyHeader
+      title="Mercy"
+      pinnedLabel="Components"
+    />
+
+    <div class="blog-header-container" data-autoscroll>
+      {
+        components.map((c, i) => (
+          <FeaturedArticle
+            bigTitle={c.data.title}
+            label={issueNumber(i + 1)}
+            headline={c.data.headline}
+            cover={componentCover(c)}
+            excerpt={c.data.summary}
+            href={componentHref(c.id)}
+          />
+        ))
+      }
+    </div>
+
+    <Sidebar entries={journal} />
+  </div>
+</BaseLayout>
+
+<script>
+  // Moves the component cards on by one every 5 seconds, and back to the first after the last.
+  // It pauses while the pointer is over the cards or focus is inside them, so a visitor can
+  // read or scroll by hand, and it does nothing where the cards do not scroll (the stacked
+  // phone layout).
+  const INTERVAL_MS = 5000;
+  const cards = document.querySelector<HTMLElement>('[data-autoscroll]');
+
+  if (cards) {
+    let paused = false;
+    const pause = () => (paused = true);
+    const resume = () => (paused = false);
+    cards.addEventListener('pointerenter', pause);
+    cards.addEventListener('pointerleave', resume);
+    cards.addEventListener('focusin', pause);
+    cards.addEventListener('focusout', resume);
+
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    setInterval(() => {
+      if (paused || document.hidden) return;
+      if (cards.scrollHeight <= cards.clientHeight) return;
+      // Go to the top of the card after the one showing, so its title lines up with "Mercy".
+      const tops = [...cards.children].map((card) => (card as HTMLElement).offsetTop - cards.offsetTop);
+      const current = tops.findLastIndex((top) => top <= cards.scrollTop + 2);
+      const next = current + 1 < tops.length ? tops[current + 1] : 0;
+      cards.scrollTo({ top: next, behavior: smooth ? 'smooth' : 'auto' });
+    }, INTERVAL_MS);
+  }
+</script>

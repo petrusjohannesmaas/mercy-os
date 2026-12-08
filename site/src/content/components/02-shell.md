@@ -3,6 +3,7 @@ title: 'Shell'
 headline: 'The chat app employees use to reach agents'
 summary: 'A desktop chat app that sends every message through the governance server and never talks to an agent or a model directly.'
 order: 2
+cover: '/components/shell.dither.png'
 ---
 
 Mercy Shell is a desktop chat app and the only way an employee reaches an agent.

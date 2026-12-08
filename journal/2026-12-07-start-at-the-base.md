@@ -3,6 +3,7 @@ title: "Start At The Base"
 description: "A solid foundation is required to build anything robust"
 date: 2026-12-07
 author: "Petrus Johannes Maas"
+cover: "/journal/start-at-the-base.dither.png"
 ---
 
 If you are a Linux user, you are spoiled for choice when it comes to picking the base of a project, specifically the operating system and framework.

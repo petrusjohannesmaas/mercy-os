@@ -3,6 +3,7 @@ title: 'Library'
 headline: 'Company knowledge for agents'
 summary: 'A wiki that an LLM keeps up to date, plus a vector database, holding the company data, documents and context that agents draw on.'
 order: 4
+cover: '/components/library.dither.png'
 ---
 
 Mercy Library holds what agents need to know about the company: its data, its documents and the context behind them. It combines two stores.

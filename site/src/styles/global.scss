@@ -1,6 +1,6 @@
 @use 'sass:color';
 
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+// IBM Plex Sans and Mono come from @fontsource, imported in BaseLayout.
 
 * {
   box-sizing: border-box;
@@ -15,6 +15,80 @@ img {
   max-width: 100%;
 }
 
+// A 1-bit dithered image, named *.dither.png, is smaller than every slot it fills, so the
+// browser only ever enlarges it. Pixelated scaling keeps each dot a sharp square instead of
+// blurring it to grey.
+img[src$='.dither.png'] {
+  image-rendering: pixelated;
+}
+
+// On hover the dots turn the accent colour: on a home page card, a Components page item, or
+// the image itself. The image's light dots are transparent, so the filter (#accent-ink in
+// BaseLayout) recolours only the black ones. It replaces the slots' grayscale filter. A filter
+// cannot fade, so this instant change is only for an image without a pointer effect (a touch
+// screen, or reduced motion); the canvas below fades the others.
+.blog-header:hover img[src$='.dither.png']:not(.fx img),
+.work-item:hover img[src$='.dither.png']:not(.fx img),
+.work-item:focus-visible img[src$='.dither.png']:not(.fx img),
+img[src$='.dither.png']:hover:not(.fx img) {
+  filter: url(#accent-ink);
+}
+
+// A pointer effect on a dithered image (data-fx, src/scripts/dither-fx.ts) wraps the image and
+// lays a canvas over it. The script sets the canvas's box to the image's. The canvas draws
+// the dots in the accent colour. When the pointer enters the card or image, the script turns
+// the dots blue starting where it came in, and black toward where it leaves (is-lit). A
+// keyboard focus, which has no point to start from, fades the canvas in.
+$fx-fade: 0.4s ease;
+
+.fx {
+  display: block;
+  position: relative;
+
+  // A block, so it does not sit on a text line with room for descenders under it.
+  // It comes back at once when the effect stops, under a canvas that matches it.
+  img {
+    display: block;
+  }
+}
+
+.fx__canvas {
+  position: absolute;
+  pointer-events: none;
+  object-fit: cover;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity $fx-fade;
+}
+
+.blog-header:hover .fx__canvas,
+.work-item:hover .fx__canvas,
+.work-item:focus-visible .fx__canvas,
+.fx:hover .fx__canvas,
+.fx.is-active .fx__canvas {
+  opacity: 1;
+}
+
+// While the script turns the dots blue or black it shows the canvas at once: the change
+// starts and ends with black dots, the same as the image.
+.fx.is-lit .fx__canvas {
+  opacity: 1;
+  transition: none;
+}
+
+// While the effect runs the dots move, so the image underneath fades out with them.
+.fx.is-active img {
+  opacity: 0;
+  transition: opacity $fx-fade;
+}
+
+// An image whose dots are already in colour (the journal images) does not change colour, so
+// the canvas, which matches it, takes over from it at once.
+.fx--plain .fx__canvas,
+.fx--plain.is-active img {
+  transition: none;
+}
+
 a {
   color: inherit;
 }
@@ -23,7 +97,7 @@ $title-font: 'IBM Plex Sans', sans-serif;
 $subtitle-font: 'IBM Plex Sans', sans-serif;
 // The secondary font, set in italic: labels, dates, bylines, the "OS" in the logo, pull quotes and tags.
 $mono-font: 'IBM Plex Mono', monospace;
-$blog-bg: #f1efed;
+$blog-bg: #f4efe1;
 $body-bg: #121418;
 // The accent: dark surfaces (marquee, Circle, buttons, tag hover), the bullet marks and the
 // ASCII art backgrounds. Text stays dark.
@@ -31,6 +105,7 @@ $accent: #0040be;
 $title-color: #121418;
 $subtitle-color: #161419;
 $border-color: #94918f;
+
 // The big titles on the home page: "Mercy" and the card titles beside it.
 $big-title-size: 6.6vw;
 
@@ -61,18 +136,21 @@ body {
   height: 100dvh;
   max-height: none;
   overflow: hidden;
-  grid-template-columns: 15% 20% 35% 30%;
+  grid-template-columns: 15% 55% 30%;
   grid-template-rows: 100%;
   width: 100%;
   padding: clamp(16px, 2vh, 32px) clamp(16px, 2vw, 40px);
   position: relative;
 
+  // The menu is a drawer here, and its button (fixed, 24px to 52px from the left) would sit on
+  // "Mercy" at the start of the card column, so the grid starts clear of it.
   @media screen and (max-width: 1030px) {
-    grid-template-columns: 20% 50% 30%;
+    grid-template-columns: 70% 30%;
+    padding-left: 52px;
   }
 
   @media screen and (max-width: 768px) {
-    grid-template-columns: 25% 75%;
+    grid-template-columns: 100%;
     width: 100%;
     max-width: none;
   }
@@ -168,8 +246,8 @@ body {
   }
 
   &-big__title {
-    // Sized to the window, like the grid columns, so "Mercy" fits the sticky column and the
-    // longest component word (Registry) fits the card column.
+    // Sized to the window, like the grid columns, so the longest card title (Mercy Registry)
+    // fits the card column.
     font-size: $big-title-size;
     font-family: $title-font;
     font-weight: 700;
@@ -192,9 +270,11 @@ body {
   &-article {
     padding: 0 20px;
 
+    // The covers are 2:1. The card column is wide enough to show them whole, up to 40% of
+    // the window's height, so a short window crops their top and bottom.
     img {
-      height: 260px;
-      max-height: 22vh;
+      aspect-ratio: 2 / 1;
+      max-height: 40vh;
       width: 100%;
       object-fit: cover;
       filter: grayscale(1);
@@ -202,63 +282,7 @@ body {
   }
 }
 
-.page-number {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  height: 100%;
-  font-size: 72px;
-  text-align: center;
-  letter-spacing: -3px;
-  font-weight: lighter;
-  font-family: $title-font;
-  border-right: 1px solid $border-color;
-  white-space: nowrap;
-
-  @media screen and (max-width: 1260px) {
-    font-size: 5vw;
-  }
-}
-
-// The square at the bottom of the sticky column on the home page: the icon (ai.png, black lines
-// on transparent) in the accent colour. The PNG is a mask, so the accent fill shows only
-// through the icon's lines. StickyHeader sets --icon to the PNG's URL, base path included.
-.page-number__art {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  background-color: $accent;
-  -webkit-mask: var(--icon) center / contain no-repeat;
-  mask: var(--icon) center / contain no-repeat;
-
-  // The stacked phone layout puts it between the title and the cards, so it stays small.
-  @media screen and (max-width: 768px) {
-    width: 120px;
-    margin: 0 auto;
-  }
-}
-
-// The icon's Flaticon credit, under it. It overrides the card link styles (.blog-article a).
-.blog .page-number a.page-number__credit {
-  display: block;
-  margin-top: 8px;
-  padding: 0;
-  border: 0;
-  font-family: $mono-font;
-  font-style: italic;
-  font-size: 10px;
-  letter-spacing: 0;
-  line-height: 1.4;
-  white-space: normal;
-  text-align: left;
-  color: $subtitle-color;
-
-  @media screen and (max-width: 768px) {
-    text-align: center;
-  }
-}
-
 .small-title {
-  border-bottom: 1px solid $border-color;
   margin-bottom: 20px;
   padding-bottom: 20px;
 
@@ -267,13 +291,102 @@ body {
     position: absolute;
     top: 10px;
     right: 24px;
-    border-bottom: 0;
   }
 }
 
 .date {
   display: flex;
   justify-content: flex-end;
+}
+
+// "Components" at the left of the card column's label row, pushing NO. 02 to the right.
+.small-title__section {
+  display: flex;
+  align-items: center;
+  margin-right: auto;
+}
+
+/* ---------- Home page: the card column ---------- */
+
+// The card column: a heading that stays put, then the cards, which scroll under its line.
+.blog-cards {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border-right: 1px solid $border-color;
+
+  .blog-header-container {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    border-right: 0;
+  }
+
+  @media screen and (max-width: 768px) {
+    height: auto;
+    border-right: 0;
+  }
+}
+
+.blog-cards__head {
+  flex-shrink: 0;
+
+  // The stacked layouts do not scroll the cards, so each card shows its own title instead.
+  @media screen and (max-width: 768px) {
+    display: none;
+  }
+}
+
+// On wide screens the heading shows each card's title, so the card's own copy is only for
+// screen readers (the heading is hidden from them, since it holds every title at once).
+@media screen and (min-width: 769px) {
+  .blog-header-container .header-article {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+// A window one row tall onto a column of words. The script on the home page sets --pos on the
+// heading, and the column moves up --pos rows, so the words roll by as the cards scroll.
+// Each ticker sets --row, the distance from one word to the next.
+.ticker {
+  display: block;
+  overflow: hidden;
+}
+
+.ticker__track {
+  display: block;
+  transform: translateY(calc(var(--pos, 0) * var(--row) * -1));
+}
+
+.ticker__item {
+  display: block;
+  height: var(--row);
+}
+
+// "Mercy" and the rolling component word, one word space apart. The window is 0.25em taller
+// than the line so the descenders (Mercy, Registry) show, and the negative margin keeps the
+// row's height at one line. The words sit 1.3em apart, so the next one stays out of sight.
+.blog-cards__title {
+  display: flex;
+  column-gap: 0.24em;
+
+  .ticker {
+    --row: 1.3em;
+    height: 1.25em;
+    margin-bottom: -0.25em;
+  }
+}
+
+.blog-cards__label .ticker {
+  --row: 1.2em;
+  height: 1.2em;
+  line-height: 1.2;
 }
 
 .blog-article {
@@ -303,7 +416,6 @@ body {
     justify-content: flex-end;
     align-items: center;
     margin-top: auto;
-    border-top: 1px solid $border-color;
     padding-top: 14px;
 
     svg {
@@ -422,7 +534,6 @@ marquee {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid $border-color;
   margin-bottom: 20px;
   padding-bottom: 20px;
   font-size: 22px;
@@ -534,12 +645,6 @@ marquee {
   height: 0;
 }
 
-.blog-is-sticky {
-  @media screen and (max-width: 560px) {
-    display: none;
-  }
-}
-
 /* ---------- Hamburger / mobile menu ---------- */
 
 /* Minimal hamburger icon: bare bars, animates to an X. */
@@ -612,7 +717,13 @@ body.menu-open {
     font-size: 18px;
   }
 
-  .is-menu .blog-menu.mention {
+  // The drawer leaves the logo out: on phones the top bar shows it, and the drawer's own
+  // links already lead home. GitHub takes the gap the logo left.
+  .is-menu .blog-menu.menu-brand {
+    display: none;
+  }
+
+  .is-menu .blog-menu.menu-github {
     margin-top: 32px;
   }
 }
@@ -626,7 +737,7 @@ body.menu-open {
     height: auto;
     min-height: 100vh;
     max-height: none;
-    padding: 80px 0 40px;
+    padding: 84px + 24px 0 40px;
     grid-template-columns: 100%;
     grid-template-rows: auto auto;
   }
@@ -647,9 +758,10 @@ body.menu-open {
     }
   }
 
+  // Small enough that the longest card title (Mercy Registry) fits the screen's width.
   .blog-big__title {
-    font-size: 18vw;
-    letter-spacing: -1.5px;
+    font-size: 10.5vw;
+    letter-spacing: -0.04em;
     margin-bottom: 8px;
   }
 
@@ -667,11 +779,6 @@ body.menu-open {
   }
 }
 
-@media screen and (max-width: 560px) {
-  .blog-big__title {
-    font-size: 22vw;
-  }
-}
 
 /* Smooth scroll for in-page nav */
 html {
@@ -695,16 +802,38 @@ html {
   align-items: center;
   justify-content: space-between;
   padding: 24px clamp(20px, 4vw, 64px);
-  border-bottom: 1px solid $border-color;
+  background-color: $accent;
+  color: #fff;
   font-family: $subtitle-font;
+
+  // The links are white, underlined on hover; they stay white rather than take the scramble
+  // links' accent hover. A keyboard focus gets a white outline, as the default one does not
+  // show on the accent.
+  a {
+    color: #fff;
+    text-decoration: none;
+    text-underline-offset: 0.25em;
+
+    // The scramble script wraps the label in an inline-block span, which a link's underline
+    // does not reach, so the span is underlined too.
+    &:hover,
+    &:hover .scramble {
+      color: #fff;
+      text-decoration: underline 1px;
+    }
+
+    &:focus-visible {
+      color: #fff;
+      outline: 2px solid #fff;
+      outline-offset: 4px;
+    }
+  }
 
   &__brand {
     font-family: $title-font;
     font-weight: 700;
     font-size: 22px;
     letter-spacing: -1px;
-    color: $title-color;
-    text-decoration: none;
   }
 
   nav {
@@ -712,8 +841,6 @@ html {
     gap: 28px;
 
     a {
-      color: $subtitle-color;
-      text-decoration: none;
       font-size: 17px;
       letter-spacing: -0.3px;
     }
@@ -757,9 +884,28 @@ html {
 }
 
 .page-head {
-  border-bottom: 1px solid $border-color;
   padding-bottom: 28px;
   margin-bottom: 40px;
+}
+
+// A square image on the left of the title, description and meta (a journal entry's).
+.page-head--image {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+
+  @media screen and (max-width: 560px) {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+.page-head__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
 }
 
 .page-title {
@@ -770,6 +916,14 @@ html {
   line-height: 1;
   margin: 0 0 18px;
   color: $title-color;
+
+  // Beside a square image (a journal entry) the title is smaller, to sit with the image.
+  .page-head--image & {
+    font-size: clamp(28px, 4.5vw, 52px);
+    letter-spacing: -1.5px;
+    line-height: 1.05;
+    margin-bottom: 14px;
+  }
 }
 
 .page-deck {
@@ -869,9 +1023,9 @@ html {
     }
   }
 
+  // The site draws no horizontal rules: a rule in the text is only a gap.
   hr {
     border: 0;
-    border-top: 1px solid $border-color;
     margin: 2em 0;
   }
 
@@ -884,7 +1038,6 @@ html {
 /* ---------- Footer ---------- */
 
 .site-footer {
-  border-top: 1px solid $border-color;
   background-color: $blog-bg;
   margin-top: auto;
 
@@ -942,28 +1095,23 @@ html {
 
 .post-card {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 160px minmax(0, 1fr);
   gap: 28px;
+  align-items: center;
   padding: 28px 0;
-  border-top: 1px solid $border-color;
   text-decoration: none;
   color: inherit;
 
-  &:last-child {
-    border-bottom: 1px solid $border-color;
-  }
-
-  // The page head's rule already sits above the first card.
+  // The page head's padding already sits above the first card.
   &:first-child {
-    border-top: 0;
     padding-top: 0;
   }
 
+  // A square, the entry's image.
   &__cover img {
     width: 100%;
-    height: 160px;
+    aspect-ratio: 1 / 1;
     object-fit: cover;
-    filter: grayscale(1);
     display: block;
   }
 
@@ -1021,13 +1169,9 @@ html {
   }
 
   @media screen and (max-width: 560px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 18px;
   }
-}
-
-// A card without a cover image, such as a journal entry.
-.post-card--plain {
-  grid-template-columns: 1fr;
 }
 
 /* ---------- Post detail extras ---------- */
@@ -1049,7 +1193,6 @@ html {
   gap: 24px;
   margin-top: 64px;
   padding-top: 24px;
-  border-top: 1px solid $border-color;
 
   a {
     text-decoration: none;
@@ -1216,13 +1359,6 @@ html {
     padding-right: 20px;
   }
 
-  // The vertical divider between "Mercy" and the cards starts at the horizontal one, not the
-  // 20px gap under it.
-  .blog .page-number {
-    margin-top: -20px;
-    padding-top: 20px;
-  }
-
   // The sidebar heading's divider runs from the column's left divider to the marquee's
   // right edge (the marquee is 44px wider than the column and starts 20px to its left).
   .blog .blog-right-title-container {
@@ -1287,6 +1423,30 @@ img[src^='data:image/svg+xml'] {
 
   @media screen and (max-width: 768px) {
     display: flex;
+  }
+}
+
+// On phones the hamburger and the logo sit in a fixed bar across the top, in the accent like
+// the subpages' top nav, with white lines and text. It stays over the page and the open drawer.
+$mobile-bar: 84px;
+
+@media screen and (max-width: 768px) {
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: $mobile-bar;
+    z-index: 58;
+    background-color: $accent;
+  }
+
+  .menu-toggle,
+  .mobile-brand {
+    color: #fff;
+  }
+
+  .blog .blog-part.is-menu {
+    padding-top: $mobile-bar + 24px;
   }
 }
 
@@ -1455,20 +1615,45 @@ img[src^='data:image/svg+xml'] {
   }
 }
 
-// "Mercy" reads straight into the card title beside it ("Mercy Base", "Mercy Shell"). It sits
-// at the right of its column and runs across the two 20px paddings on either side of the
-// column line (nothing is drawn there at title height), stopping one word space short of the
-// card title. The stacked layouts at 768px and below keep it in place.
-@media screen and (min-width: 769px) {
-  .blog-is-sticky .blog-big__title {
-    text-align: right;
-    margin-right: calc(-40px + 0.24em);
+/* ---------- Lab: the pointer effects side by side ---------- */
+
+.fx-lab {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px 32px;
+
+  @media screen and (max-width: 768px) {
+    grid-template-columns: 1fr;
   }
+
+  img {
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+  }
+
+  h2 {
+    font-size: 26px;
+    font-weight: 500;
+    margin: 14px 0 6px;
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+  }
+}
+
+.fx-lab__name {
+  font-family: $mono-font;
+  font-style: italic;
+  font-size: 14px;
+  margin-top: 14px;
 }
 
 /* ---------- Logo ---------- */
 
-// An eye in a block of the accent, then "Mercy" in the title font and "OS" in the mono italic.
+// The Mercy mark, then "Mercy" in the title font and "OS" in the mono italic.
 // Sized in em, so each place that shows the logo sets its size with font-size. Each of those
 // places sets the title font, weight and tracking for "Mercy".
 .logo {
@@ -1477,35 +1662,16 @@ img[src^='data:image/svg+xml'] {
   gap: 0.35em;
   line-height: 1;
 
+  // public/logo.svg: the Mercy mark, cream on the accent, traced from the artwork. Both sizes
+  // round to an even number of pixels, so the square stays square on the pixel grid. The em
+  // values are for browsers without round().
   &__mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    // Both sizes round to an even number of pixels, so the eye sits the same whole number of
-    // pixels from each edge. Fractional sizes snap to the pixel grid separately and push it
-    // off centre by a pixel. The em values are for browsers without round().
+    display: block;
     width: 1.35em;
     width: round(1.35em, 2px);
     height: 1.35em;
     height: round(1.35em, 2px);
     flex-shrink: 0;
-    background-color: $accent;
-
-    // .logo .logo__mark svg beats the menu's own icon rule (.blog-menu svg), which would
-    // otherwise set its width and a 4px left margin here.
-    .logo & svg {
-      display: block;
-      margin: 0;
-      width: 0.95em;
-      width: round(0.95em, 2px);
-      height: 0.95em;
-      height: round(0.95em, 2px);
-      fill: none;
-      stroke: $blog-bg;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
   }
 
   &__word {

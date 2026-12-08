@@ -1,0 +1,50 @@
+---
+// A scratch page: the pointer effects for the dithered images, side by side on one cover, to
+// choose one for the site. It is left out of the menu and the sitemap.
+import PageLayout from '../layouts/PageLayout.astro';
+
+const base = import.meta.env.BASE_URL;
+const src = `${base}/components/registry.dither.png`;
+const gray = `${base}/components/registry.gray.png`;
+
+const effects = [
+  {
+    fx: 'lens',
+    title: 'Lens',
+    text: 'A fisheye lens follows the pointer and magnifies the dots under it, squeezing them together at its rim.',
+  },
+  {
+    fx: 'magnet',
+    title: 'Magnet',
+    text: 'The dots are pushed away from the pointer, pile up around a clearing, and spring back when it moves on.',
+  },
+  {
+    fx: 'lamp',
+    gray: true,
+    title: 'Ink lamp',
+    text: 'The scene brightens under the pointer and is dithered again as it moves, so the highlights burn out to bare paper and the shadows hold.',
+  },
+  {
+    fx: 'spread',
+    gray: true,
+    title: 'Blue spread',
+    text: 'Blue ink floods in where the pointer passes, darkening the scene in a dithered fade from solid near the pointer to black at the edge, and the trail slowly cools back.',
+  },
+];
+---
+
+<PageLayout
+  title="Lab"
+  description="The pointer effects for the cover images, on the same image. Move the pointer over each one."
+>
+  <div class="fx-lab">
+    {effects.map((e) => (
+      <figure>
+        <img src={src} data-fx={e.fx} data-gray={e.gray ? gray : undefined} alt="" />
+        <div class="fx-lab__name">data-fx="{e.fx}"</div>
+        <h2>{e.title}</h2>
+        <p>{e.text}</p>
+      </figure>
+    ))}
+  </div>
+</PageLayout>

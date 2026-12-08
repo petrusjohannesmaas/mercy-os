@@ -3,6 +3,7 @@ title: "Giving Up To Get Started"
 description: "I don't know what I am doing and that's okay"
 date: 2026-12-06
 author: "Petrus Johannes Maas"
+cover: "/journal/giving-up-to-get-started.dither.png"
 ---
 
 I've started this project over a few times, and each time I hit a mental block the moment I start fleshing things out. At some point I'd really like to ship something.

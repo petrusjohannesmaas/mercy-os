@@ -3,6 +3,7 @@ title: 'Base'
 headline: 'The locked-down client operating system'
 summary: 'Every employee laptop runs the same read-only image, and its only job is to run Mercy Shell.'
 order: 1
+cover: '/components/base.dither.png'
 ---
 
 The client OS is the locked-down operating system on employee laptops. Every laptop runs the same image, and employees cannot change it. Its only job is to run Mercy Shell. It is not a general-purpose computer.

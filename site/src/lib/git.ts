@@ -22,7 +22,13 @@ export function latestCommit(): Commit | null {
     const [shortHash, hash, subject, author, iso] = out.split('\x1f');
     if (!hash) return null;
     const [y, m, d] = iso.slice(0, 10).split('-');
-    return { shortHash, subject, author, date: `${d}.${m}.${y}`, url: `${REPO_URL}/commit/${hash}` };
+    return {
+      shortHash,
+      subject,
+      author,
+      date: `${d}.${m}.${y}`,
+      url: `${REPO_URL}/commit/${hash}`,
+    };
   } catch {
     return null;
   }

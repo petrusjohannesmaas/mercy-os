@@ -7,38 +7,51 @@ interface Props {
   title: string;
   description?: string;
   heroImage?: string;
+  // A square image to the left of the title, description and meta (a journal entry's).
+  headImage?: string;
   pageTitle?: string;
 }
 
-const { title, description, heroImage, pageTitle } = Astro.props;
+const { title, description, heroImage, headImage, pageTitle } = Astro.props;
 const headTitle = pageTitle ?? `${title} — Mercy OS`;
 ---
 
-<BaseLayout title={headTitle} description={description} image={heroImage}>
+<BaseLayout title={headTitle} description={description} image={heroImage ?? headImage}>
   <div class="page">
     <header class="page-nav">
-      <a class="page-nav__brand" href={`${import.meta.env.BASE_URL}/`}><Logo /></a>
+      <a class="page-nav__brand" href={`${import.meta.env.BASE_URL}/`}>
+        <Logo />
+      </a>
       <nav aria-label="Primary">
-        <a data-scramble href={`${import.meta.env.BASE_URL}/components`}>Components</a>
-        <a data-scramble href={`${import.meta.env.BASE_URL}/readme`}>README</a>
-        <a data-scramble href={`${import.meta.env.BASE_URL}/journal`}>Journal</a>
-        <a data-scramble href={`${import.meta.env.BASE_URL}/contact`}>Contact</a>
+        <a data-scramble href={`${import.meta.env.BASE_URL}/components`}>
+          Components
+        </a>
+        <a data-scramble href={`${import.meta.env.BASE_URL}/readme`}>
+          README
+        </a>
+        <a data-scramble href={`${import.meta.env.BASE_URL}/journal`}>
+          Journal
+        </a>
+        <a data-scramble href={`${import.meta.env.BASE_URL}/contact`}>
+          Contact
+        </a>
       </nav>
     </header>
 
     <main class="page-main">
-      {
-        heroImage && (
-          <div class="page-hero">
-            <img src={heroImage} alt="" />
-          </div>
-        )
-      }
+      {heroImage && (
+        <div class="page-hero">
+          <img src={heroImage} alt="" />
+        </div>
+      )}
 
-      <section class="page-head">
-        <h1 class="page-title">{title}</h1>
-        {description && <p class="page-deck">{description}</p>}
-        <slot name="meta" />
+      <section class:list={['page-head', { 'page-head--image': headImage }]}>
+        {headImage && <img class="page-head__image" src={headImage} alt="" />}
+        <div class="page-head__text">
+          <h1 class="page-title">{title}</h1>
+          {description && <p class="page-deck">{description}</p>}
+          <slot name="meta" />
+        </div>
       </section>
 
       <div class="page-body">

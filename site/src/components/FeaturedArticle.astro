@@ -1,6 +1,8 @@
 ---
 interface Props {
   bigTitle: string;
+  // A word in front of bigTitle, such as Mercy.
+  prefix?: string;
   // The small text at the top right of the card, such as a date or NO. 02.
   label: string;
   emphasis?: string;
@@ -12,40 +14,51 @@ interface Props {
   href: string;
 }
 
-const { bigTitle, label, emphasis, headline, cover, details = [], excerpt, href } = Astro.props;
+const {
+  bigTitle,
+  prefix,
+  label,
+  emphasis,
+  headline,
+  cover,
+  details = [],
+  excerpt,
+  href,
+} = Astro.props;
 
 const parts = emphasis ? headline.split('{emphasis}') : [headline];
 ---
 
 <div class="blog-header">
   <div class="blog-article header-article">
-    <div class="blog-big__title">{bigTitle}</div>
-    <div class="blog-menu small-title date">{label}</div>
+    <div class="blog-big__title">
+      {prefix && <span>{prefix} </span>}
+      {bigTitle}
+    </div>
+    <div class="blog-menu small-title date">
+      <span>{label}</span>
+    </div>
   </div>
   <div class="blog-article">
     <img src={cover} alt={bigTitle} />
     <h2>
-      {
-        emphasis ? (
-          <>
-            {parts[0]}
-            <span>{emphasis}</span>
-            {parts[1]}
-          </>
-        ) : (
-          headline
-        )
-      }
+      {emphasis ? (
+        <>
+          {parts[0]}
+          <span>{emphasis}</span>
+          {parts[1]}
+        </>
+      ) : (
+        headline
+      )}
     </h2>
-    {
-      details.length > 0 && (
-        <div class="blog-detail">
-          {details.map((d) => (
-            <span>{d}</span>
-          ))}
-        </div>
-      )
-    }
+    {details.length > 0 && (
+      <div class="blog-detail">
+        {details.map((d) => (
+          <span>{d}</span>
+        ))}
+      </div>
+    )}
     <p>{excerpt}</p>
     <a href={href}>
       <svg

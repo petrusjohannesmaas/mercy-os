@@ -8,11 +8,11 @@ Source of truth: [src/styles/global.scss](src/styles/global.scss).
 
 | Token             | Hex       | Use                                             |
 | ----------------- | --------- | ----------------------------------------------- |
-| `$blog-bg`        | `#f1efed` | Page background                                 |
+| `$blog-bg`        | `#f4efe1` | Page background                                 |
 | `$body-bg`        | `#121418` | Dark surfaces (marquee, Sticker, footer, button) |
 | `$title-color`    | `#121418` | Headings                                        |
 | `$subtitle-color` | `#161419` | Body, menu                                      |
-| `$border-color`   | `#94918f` | All 1px dividers                                |
+| `$border-color`   | `#94918f` | Column lines, tag and figure boxes              |
 
 No gradients or shadows, except the Sticker's peeled flap, which needs them to read as paper.
 
@@ -23,28 +23,27 @@ No gradients or shadows, except the Sticker's peeled flap, which needs them to r
 | IBM Plex Sans           | Display, titles, page numbers, body, UI | 300 to 700 |
 | IBM Plex Mono Italic    | Labels, dates, bylines, logo "OS", pull-quotes, tags (upright in code blocks) | 400 to 700 |
 
-**Scale:** hero `132px` then `9vw` then `18vw`; page-title `clamp(40px, 7vw, 88px)`; article H2 `32px`; menu `22px` then `1.6vw`; body `18px`; meta `13` to `14px`. Letter-spacing tightens with size (`-0.5px` to `-5px`).
+**Scale:** hero `132px` then `9vw` then `18vw`; page-title `clamp(40px, 7vw, 88px)`, or `clamp(28px, 4.5vw, 52px)` beside a journal entry's square; article H2 `32px`; menu `22px` then `1.6vw`; body `18px`; meta `13` to `14px`. Letter-spacing tightens with size (`-0.5px` to `-5px`).
 
 ## Layout
 
 Two modes:
 
-1. **Magazine cover** (`/`): bespoke 4-col grid (`15% 20% 35% 30%`), `100dvh`, no `PageLayout`.
-2. **Subpage**: `PageLayout` with top nav, optional hero, `.page-main` (max 920px), footer.
+1. **Magazine cover** (`/`): bespoke 3-col grid (`15% 55% 30%`: menu, component cards, sidebar), `100dvh`, no `PageLayout`.
+2. **Subpage**: `PageLayout` with top nav (accent bar, white links underlined on hover), optional hero, `.page-main` (max 920px), footer.
 
 **Breakpoints:** 1400, 1260, 1030, 768, 560.
 Hamburger appears at ≤1030, single column at ≤768.
 
-**Dividers:** `1px solid $border-color`. Never thicker.
+**Dividers:** no horizontal rules anywhere, including `<hr>` in posts, which is only a gap. Space separates rows. The only lines are the vertical `1px solid $border-color` between the home page columns.
 
 ## Components
 
 | File                                                      | Purpose                                |
 | --------------------------------------------------------- | -------------------------------------- |
-| [`Logo`](src/components/Logo.astro)                       | Eye block + "Mercy OS", used in every brand spot |
+| [`Logo`](src/components/Logo.astro)                       | Mercy mark (`public/logo.svg`) + "Mercy OS", used in every brand spot |
 | [`Menu`](src/components/Menu.astro)                       | Primary nav (left rail, mobile drawer) |
 | [`Footer`](src/components/Footer.astro)                   | Subpage footer                         |
-| [`StickyHeader`](src/components/StickyHeader.astro)       | "Mercy / Components / ai.png + credit"  |
 | [`FeaturedArticle`](src/components/FeaturedArticle.astro) | Component card (scroll-snaps)          |
 | [`Sidebar`](src/components/Sidebar.astro)                 | Marquee + latest journal + Sticker     |
 | [`Sticker`](src/components/Sticker.astro)                 | Peeling rectangle sticker, links to README |

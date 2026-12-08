@@ -1,0 +1,34 @@
+---
+// One journal entry in a list: its square image on the left, then its number, date, author,
+// title, description and (with showTags) tags. The journal page and the tag pages use it.
+import { coverUrl, formatDate, journalHref, type JournalEntry } from '../lib/journal';
+
+interface Props {
+  entry: JournalEntry;
+  showTags?: boolean;
+}
+
+const { entry, showTags = false } = Astro.props;
+---
+
+<a class="post-card" href={journalHref(entry.id)}>
+  <div class="post-card__cover">
+    <img src={coverUrl(entry)} alt="" loading="lazy" />
+  </div>
+  <div>
+    <div class="post-card__meta">
+      <span>No. {entry.number}</span>
+      <span>{formatDate(entry.data.date)}</span>
+      <span>{entry.data.author}</span>
+    </div>
+    <h2 class="post-card__title">{entry.data.title}</h2>
+    <p class="post-card__excerpt">{entry.data.description}</p>
+    {showTags && entry.data.tags.length > 0 && (
+      <div class="post-card__tags">
+        {entry.data.tags.map((tag) => (
+          <span>{tag}</span>
+        ))}
+      </div>
+    )}
+  </div>
+</a>

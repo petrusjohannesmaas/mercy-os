@@ -1,6 +1,7 @@
 ---
 import PageLayout from '../../layouts/PageLayout.astro';
-import { formatDate, getJournal, journalHref } from '../../lib/journal';
+import JournalCard from '../../components/JournalCard.astro';
+import { getJournal } from '../../lib/journal';
 
 const entries = await getJournal();
 ---
@@ -11,24 +12,7 @@ const entries = await getJournal();
 >
   <div class="post-list">
     {entries.map((entry) => (
-      <a class="post-card post-card--plain" href={journalHref(entry.id)}>
-        <div>
-          <div class="post-card__meta">
-            <span>No. {entry.number}</span>
-            <span>{formatDate(entry.data.date)}</span>
-            <span>{entry.data.author}</span>
-          </div>
-          <h2 class="post-card__title">{entry.data.title}</h2>
-          <p class="post-card__excerpt">{entry.data.description}</p>
-          {entry.data.tags.length > 0 && (
-            <div class="post-card__tags">
-              {entry.data.tags.map((tag) => (
-                <span>{tag}</span>
-              ))}
-            </div>
-          )}
-        </div>
-      </a>
+      <JournalCard entry={entry} showTags />
     ))}
   </div>
 </PageLayout>

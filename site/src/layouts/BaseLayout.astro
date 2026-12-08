@@ -1,6 +1,22 @@
 ---
 import Scramble from '../components/Scramble.astro';
 
+// The fonts are served with the site rather than from Google Fonts, and the three on every
+// page are preloaded, so text draws in IBM Plex from the first paint instead of swapping in.
+import '@fontsource/ibm-plex-sans/300.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/400-italic.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-sans/700.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/400-italic.css';
+import '@fontsource/ibm-plex-mono/700.css';
+import '@fontsource/ibm-plex-mono/700-italic.css';
+import sans400 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url';
+import sans700 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff2?url';
+import mono400Italic from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-italic.woff2?url';
+
 interface Props {
   title?: string;
   description?: string;
@@ -26,7 +42,14 @@ const ogImage =
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
-    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}/favicon.svg`} />
+    {
+      [sans400, sans700, mono400Italic].map((href) => (
+        <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />
+      ))
+    }
+    <!-- The logo itself, and a PNG of it for browsers without SVG icons (Safari). -->
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}/logo.svg`} />
+    <link rel="icon" type="image/png" sizes="32x32" href={`${import.meta.env.BASE_URL}/favicon-32.png`} />
     <link rel="canonical" href={canonical} />
     <link
       rel="alternate"
@@ -54,7 +77,17 @@ const ogImage =
     <title>{title}</title>
   </head>
   <body>
+    <!-- Filters for CSS to use with filter: url(#id). accent-ink paints every visible pixel in
+         the accent colour (#0040be as 0, 64/255, 190/255) and keeps its transparency. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="accent-ink" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0.251  0 0 0 0 0.745  0 0 0 1 0" />
+      </filter>
+    </svg>
     <slot />
+    <script>
+      import '../scripts/dither-fx';
+    </script>
     <Scramble />
   </body>
 </html>

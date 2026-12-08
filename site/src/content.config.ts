@@ -15,8 +15,9 @@ const journal = defineCollection({
     description: z.string(),
     date: z.coerce.date(),
     author: z.string().default('Petrus Johannes Maas'),
-    // The image on the entry page: a full URL, or a path under site/public such as
-    // /covers/x.jpg. Without one, the entry gets ASCII art made from its title.
+    // The entry's square image, beside its title on the entry page and in the journal list: a
+    // full URL, or a path under site/public such as /journal/x.dither.png. Without one, the
+    // entry gets square ASCII art made from its title.
     cover: z.string().optional(),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),

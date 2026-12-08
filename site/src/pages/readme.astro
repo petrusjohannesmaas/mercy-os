@@ -2,15 +2,14 @@
 import { getEntry, render } from 'astro:content';
 import PageLayout from '../layouts/PageLayout.astro';
 
-// The repo's README.md. Its first heading becomes the page title, so the page hides the copy
-// of it at the top of the body.
+// The repo's README.md, under the title README. The page hides the README's own first
+// heading (Mercy OS), which the nav's logo already shows.
 const readme = await getEntry('readme', 'readme');
 if (!readme) throw new Error('README.md not found in the repo root');
-const { Content, headings } = await render(readme);
-const title = headings.find((h) => h.depth === 1)?.text ?? 'README';
+const { Content } = await render(readme);
 ---
 
-<PageLayout title={title} pageTitle={`README — Mercy OS`}>
+<PageLayout title="README">
   <div class="prose readme">
     <Content />
   </div>

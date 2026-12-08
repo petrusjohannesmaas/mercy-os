@@ -8,7 +8,7 @@ const ROWS = 32;
 const RAMP = ' .,:;-=+*x#%@';
 // The site's accent colour ($accent in global.scss).
 const BG = '#0040be';
-const FG = '#f1efed';
+const FG = '#f4efe1';
 
 // FNV-1a: a 32-bit number from a string.
 function hash(text: string): number {
@@ -42,8 +42,10 @@ export function asciiArt(seed: string, cols = COLS, rows = ROWS): string[] {
   }));
   // Character cells are about twice as tall as wide, so y distances count double.
   const field = (x: number, y: number) =>
-    waves.reduce((sum, w) => sum + Math.sin(Math.hypot(x - w.x, (y - w.y) * 2) * w.freq + w.phase), 0) /
-    waves.length;
+    waves.reduce(
+      (sum, w) => sum + Math.sin(Math.hypot(x - w.x, (y - w.y) * 2) * w.freq + w.phase),
+      0,
+    ) / waves.length;
 
   const lines: string[] = [];
   for (let y = 0; y < rows; y++) {
@@ -83,8 +85,14 @@ export function asciiCover(seed: string, cols = COLS, rows = ROWS): string {
 }
 
 // A cover from frontmatter as a URL the browser can load, or ASCII art made from the seed when
-// there is none. A path under site/public gets the base path.
-export function coverOrAscii(cover: string | undefined, seed: string): string {
-  if (!cover) return asciiCover(seed);
+// there is none, cols by rows characters (twice as many columns as rows makes a square). A path
+// under site/public gets the base path.
+export function coverOrAscii(
+  cover: string | undefined,
+  seed: string,
+  cols = COLS,
+  rows = ROWS,
+): string {
+  if (!cover) return asciiCover(seed, cols, rows);
   return cover.startsWith('/') ? `${import.meta.env.BASE_URL}${cover}` : cover;
 }

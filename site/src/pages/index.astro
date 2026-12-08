@@ -1,15 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Menu from '../components/Menu.astro';
-import StickyHeader from '../components/StickyHeader.astro';
 import FeaturedArticle from '../components/FeaturedArticle.astro';
 import Sidebar from '../components/Sidebar.astro';
-import {
-  componentCover,
-  componentHref,
-  getComponents,
-  issueNumber,
-} from '../lib/components';
+import { componentCover, componentHref, getComponents, issueNumber } from '../lib/components';
 import { getJournal } from '../lib/journal';
 
 const components = await getComponents();
@@ -19,16 +13,44 @@ const journal = await getJournal();
 <BaseLayout>
   <div class="blog">
     <Menu />
-    <!-- "Mercy" stays put while the cards scroll past it, so each one reads Mercy OS, Mercy Shell... -->
-    <StickyHeader
-      title="Mercy"
-      pinnedLabel="Components"
-    />
+    <div class="blog-cards">
+      <!-- The column's heading stays put and only the cards under its line scroll. The component
+           word and number roll in step with the cards, so "Mercy" reads into each one in turn.
+           Each card keeps its own title for screen readers and for the stacked phone layout. -->
+      <div class="blog-article header-article blog-cards__head" data-cards-head aria-hidden="true">
+        <div class="blog-big__title blog-cards__title">
+          <span>Mercy</span>
+          <span class="ticker">
+            <span class="ticker__track">
+              {components.map((c) => (
+                <span class="ticker__item">{c.data.title}</span>
+              ))}
+            </span>
+          </span>
+        </div>
+        <div class="blog-menu small-title date blog-cards__label">
+          <span class="small-title__section">
+            <!-- Lucide blocks -->
+            <svg class="row-icon" viewBox="0 0 24 24">
+              <path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2" />
+              <rect x="14" y="2" width="8" height="8" rx="1" />
+            </svg>
+            Components
+          </span>
+          <span class="ticker">
+            <span class="ticker__track">
+              {components.map((_, i) => (
+                <span class="ticker__item">{issueNumber(i + 1)}</span>
+              ))}
+            </span>
+          </span>
+        </div>
+      </div>
 
-    <div class="blog-header-container" data-autoscroll>
-      {
-        components.map((c, i) => (
+      <div class="blog-header-container" data-autoscroll>
+        {components.map((c, i) => (
           <FeaturedArticle
+            prefix="Mercy"
             bigTitle={c.data.title}
             label={issueNumber(i + 1)}
             headline={c.data.headline}
@@ -36,13 +58,38 @@ const journal = await getJournal();
             excerpt={c.data.summary}
             href={componentHref(c.id)}
           />
-        ))
-      }
+        ))}
+      </div>
     </div>
 
     <Sidebar entries={journal} />
   </div>
 </BaseLayout>
+
+<script>
+  // Rolls the heading's component word and number in step with the cards: --pos is the card
+  // showing, plus how far the next one has scrolled into place (2.5 is halfway from the third
+  // card to the fourth). The CSS moves each ticker by --pos rows.
+  const scroller = document.querySelector<HTMLElement>('[data-autoscroll]');
+  const head = document.querySelector<HTMLElement>('[data-cards-head]');
+
+  if (scroller && head) {
+    const update = () => {
+      const tops = [...scroller.children].map((card) => (card as HTMLElement).offsetTop);
+      const top = scroller.scrollTop + tops[0];
+      const i = Math.max(
+        0,
+        tops.findLastIndex((t) => t <= top + 0.5),
+      );
+      const next = tops[i + 1];
+      const pos = next === undefined ? i : i + Math.min(1, (top - tops[i]) / (next - tops[i]));
+      head.style.setProperty('--pos', String(pos));
+    };
+    scroller.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  }
+</script>
 
 <script>
   // Moves the component cards on by one every 5 seconds, and back to the first after the last.
@@ -66,8 +113,10 @@ const journal = await getJournal();
     setInterval(() => {
       if (paused || document.hidden) return;
       if (cards.scrollHeight <= cards.clientHeight) return;
-      // Go to the top of the card after the one showing, so its title lines up with "Mercy".
-      const tops = [...cards.children].map((card) => (card as HTMLElement).offsetTop - cards.offsetTop);
+      // Go to the top of the card after the one showing.
+      const tops = [...cards.children].map(
+        (card) => (card as HTMLElement).offsetTop - cards.offsetTop,
+      );
       const current = tops.findLastIndex((top) => top <= cards.scrollTop + 2);
       const next = current + 1 < tops.length ? tops[current + 1] : 0;
       cards.scrollTo({ top: next, behavior: smooth ? 'smooth' : 'auto' });

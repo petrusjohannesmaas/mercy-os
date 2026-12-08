@@ -13,8 +13,9 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [
     mdx(),
-    // The pages at /blog and /studio only redirect, so they stay out of the sitemap.
-    sitemap({ filter: (page) => !/\/mercy-os\/(blog|studio)(\/|$)/.test(new URL(page).pathname) }),
+    // The pages at /blog and /studio only redirect, and /lab is a scratch page for trying
+    // things out, so they stay out of the sitemap.
+    sitemap({ filter: (page) => !/\/mercy-os\/(blog|studio|lab)(\/|$)/.test(new URL(page).pathname) }),
   ],
   // Localhost only: the tailnet reaches the server through `tailscale serve`, and nothing on the LAN can.
   server: {

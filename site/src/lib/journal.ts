@@ -14,8 +14,9 @@ export async function getJournal(): Promise<JournalEntry[]> {
 
 export const journalHref = (id: string) => `${import.meta.env.BASE_URL}/journal/${id}`;
 
-// The entry's cover, or ASCII art made from its title.
-export const coverUrl = (entry: JournalEntry) => coverOrAscii(entry.data.cover, entry.data.title);
+// The entry's square image, or square ASCII art made from its title.
+export const coverUrl = (entry: JournalEntry) =>
+  coverOrAscii(entry.data.cover, entry.data.title, 48, 24);
 
 // "3 Min Read", at 200 words a minute.
 export function readTime(entry: JournalEntry): string {

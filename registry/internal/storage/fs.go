@@ -23,6 +23,10 @@ const (
 	tagsDir      = "_tags"
 )
 
+// tmpPrefix starts the name of a file that is still being written. No tag, digest or
+// repository name can start with a dot.
+const tmpPrefix = ".tmp-"
+
 // Options configure Open. A zero MaxUpload or MinFree means no limit.
 type Options struct {
 	MaxUpload int64            // largest upload in bytes
@@ -71,6 +75,11 @@ func Open(root string, o Options) (*FS, error) {
 		}
 		return nil, err
 	}
+	// We hold the lock, so any temporary file was left by a crash.
+	if err := removeTemporaryFiles(root); err != nil {
+		lock.Close()
+		return nil, err
+	}
 	f := &FS{root: root, opts: o, lock: lock, sessions: map[string]*session{}}
 	f.free = func() (int64, error) {
 		var st syscall.Statfs_t
@@ -80,6 +89,18 @@ func Open(root string, o Options) (*FS, error) {
 		return int64(st.Bavail) * int64(st.Bsize), nil
 	}
 	return f, nil
+}
+
+func removeTemporaryFiles(root string) error {
+	return filepath.WalkDir(root, func(p string, e os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !e.IsDir() && strings.HasPrefix(e.Name(), tmpPrefix) {
+			return os.Remove(p)
+		}
+		return nil
+	})
 }
 
 // Close releases the lock on the directory. Calling it again does nothing.
@@ -151,7 +172,7 @@ func (f *FS) writeFile(path string, data []byte) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(dir, ".tmp-*")
+	tmp, err := os.CreateTemp(dir, tmpPrefix+"*")
 	if err != nil {
 		return err
 	}

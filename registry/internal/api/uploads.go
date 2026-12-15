@@ -3,7 +3,6 @@ package api
 import (
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -45,6 +44,7 @@ func (s *Server) startUpload(w http.ResponseWriter, r *http.Request, rt route) {
 		return
 	}
 	if d := q.Get("digest"); d != "" {
+		infoFrom(r.Context()).ref = d
 		s.monolithic(w, r, rt.name, digest.Digest(d))
 		return
 	}
@@ -65,6 +65,9 @@ func (s *Server) mount(w http.ResponseWriter, name, d, from string) bool {
 		return false
 	}
 	if err := s.store.MountBlob(name, from, digest.Digest(d)); err != nil {
+		if !errors.Is(err, storage.ErrBlobUnknown) {
+			s.log.Warn("mount failed, the client uploads instead", "repository", name, "from", from, "error", err.Error())
+		}
 		return false
 	}
 	created(w, name, digest.Digest(d))
@@ -88,6 +91,7 @@ func (s *Server) monolithic(w http.ResponseWriter, r *http.Request, name string,
 		s.fail(w, r, err)
 		return
 	}
+	// After a failure nobody can resume this upload, because the client never learnt its id.
 	if _, err := s.store.AppendUpload(name, id, -1, r.Body); err != nil {
 		s.store.CancelUpload(name, id)
 		s.fail(w, r, err)
@@ -141,6 +145,7 @@ func (s *Server) patchUpload(w http.ResponseWriter, r *http.Request, rt route) {
 
 func (s *Server) finishUpload(w http.ResponseWriter, r *http.Request, rt route) {
 	d := digest.Digest(r.URL.Query().Get("digest"))
+	infoFrom(r.Context()).ref = d.String() // the log should name the blob, not the session
 	if err := d.Validate(); err != nil {
 		s.fail(w, r, fmt.Errorf("%w: the digest query parameter must hold a valid digest", storage.ErrDigestInvalid))
 		return
@@ -178,25 +183,11 @@ func (s *Server) appendChunk(r *http.Request, name, id string) (int64, error) {
 		return 0, fmt.Errorf("%w: Content-Range %q is not a valid range", errBadUpload, header)
 	}
 	want := end - start + 1
-	if r.ContentLength >= 0 && r.ContentLength != want {
+	if r.ContentLength < 0 {
+		return 0, errLengthRequired // the server then cuts the body off at this length
+	}
+	if r.ContentLength != want {
 		return 0, fmt.Errorf("%w: Content-Range says %d bytes but the body has %d", errBadUpload, want, r.ContentLength)
 	}
-	// One byte more than the range, so a longer body is noticed.
-	body := &countingReader{r: io.LimitReader(r.Body, want+1)}
-	size, err := s.store.AppendUpload(name, id, start, body)
-	if err == nil && body.n != want {
-		return size, fmt.Errorf("%w: Content-Range says %d bytes but the body has %d", errBadUpload, want, body.n)
-	}
-	return size, err
-}
-
-type countingReader struct {
-	r io.Reader
-	n int64
-}
-
-func (c *countingReader) Read(p []byte) (int, error) {
-	n, err := c.r.Read(p)
-	c.n += int64(n)
-	return n, err
+	return s.store.AppendUpload(name, id, start, r.Body)
 }

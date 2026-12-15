@@ -322,12 +322,12 @@ func TestDiskFullWhileWriting(t *testing.T) {
 	if !errors.Is(err, ErrDiskFull) {
 		t.Fatalf("got %v", err)
 	}
-	if size < spaceCheckEvery || size > spaceCheckEvery+(1<<20) {
-		t.Fatalf("stopped at %d bytes, expected about 64 MiB", size)
+	if size != 0 {
+		t.Fatalf("reported %d bytes of an upload that is gone", size)
 	}
-	got, _ := s.UploadSize("a", id)
-	if got != size {
-		t.Fatalf("UploadSize %d, reported %d", got, size)
+	// The data goes too. Otherwise it would hold the space that blocks the next upload.
+	if _, err := s.UploadSize("a", id); !errors.Is(err, ErrUploadUnknown) {
+		t.Fatalf("the partial upload is still there: %v", err)
 	}
 }
 

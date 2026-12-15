@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"log/slog"
 	"net/http"
 	"sort"
 	"strings"
@@ -95,7 +94,7 @@ func (s *server) repositories(w http.ResponseWriter, r *http.Request) error {
 	sort.SliceStable(view.Repos, func(i, j int) bool { return view.Repos[i].Last.After(view.Repos[j].Last) })
 
 	if u, err := s.store.Usage(); err != nil {
-		slog.Warn("web page could not read disk usage", "error", err)
+		s.log.Warn("web page could not read disk usage", "error", err)
 	} else {
 		view.HaveUsage, view.Used, view.Free = true, u.Used, u.Free
 	}
@@ -120,7 +119,7 @@ func (s *server) repoSummary(name string) repoRow {
 	row := repoRow{Name: name, URL: repoURL(name)}
 	tags, err := s.store.Tags(name)
 	if err != nil {
-		slog.Error("web page could not list tags", "repository", name, "error", err)
+		s.log.Error("web page could not list tags", "repository", name, "error", err)
 		row.Broken = true
 		return row
 	}
@@ -131,7 +130,7 @@ func (s *server) repoSummary(name string) repoRow {
 			row.Last = t.Updated
 		}
 		if m, err := s.store.Manifest(name, t.Digest.String()); err != nil {
-			slog.Error("web page could not read a manifest", "repository", name, "digest", t.Digest, "error", err)
+			s.log.Error("web page could not read a manifest", "repository", name, "digest", t.Digest, "error", err)
 		} else {
 			s.addBlobs(name, m, seen, 0)
 		}
@@ -177,14 +176,23 @@ func (s *server) manifestSize(repo string, m storage.Manifest) int64 {
 	return total
 }
 
+// realConfig is the manifest's config, or nil when it has none or only the empty placeholder
+// that oras adds.
+func realConfig(c storage.Content) *v1.Descriptor {
+	if c.Config == nil || c.Config.Digest == v1.DescriptorEmptyJSON.Digest || c.Config.MediaType == v1.MediaTypeEmptyJSON {
+		return nil
+	}
+	return c.Config
+}
+
 // artifactType is the manifest's own type, or the config media type for older style
 // artifacts. The OCI empty type is noise, so it counts as no type.
 func artifactType(c storage.Content) string {
 	if c.ArtifactType != "" {
 		return c.ArtifactType
 	}
-	if c.Config != nil && c.Config.Digest != v1.DescriptorEmptyJSON.Digest && c.Config.MediaType != v1.MediaTypeEmptyJSON {
-		return c.Config.MediaType
+	if config := realConfig(c); config != nil {
+		return config.MediaType
 	}
 	if len(c.Manifests) > 0 || c.MediaType == v1.MediaTypeImageIndex {
 		return "image index"
@@ -212,7 +220,7 @@ func (s *server) repository(w http.ResponseWriter, r *http.Request, name string)
 	for _, t := range tags {
 		row := tagRow{Name: t.Name, URL: repoURL(name + ":" + t.Name), Digest: t.Digest, Short: shortDigest(t.Digest), Pushed: t.Updated}
 		if m, err := s.store.Manifest(name, t.Digest.String()); err != nil {
-			slog.Error("web page could not read a manifest", "repository", name, "tag", t.Name, "error", err)
+			s.log.Error("web page could not read a manifest", "repository", name, "tag", t.Name, "error", err)
 			row.Broken = true
 		} else {
 			row.Type = artifactType(m.Content)
@@ -241,8 +249,8 @@ func (s *server) artifact(w http.ResponseWriter, r *http.Request, repo, ref, sep
 	view.PullCmd = orasCommand("oras pull", r.TLS == nil, safeHost(r.Host)+"/"+repo+sep+ref)
 
 	c := m.Content
-	if c.Config != nil && c.Config.Digest != v1.DescriptorEmptyJSON.Digest && c.Config.MediaType != v1.MediaTypeEmptyJSON {
-		view.Files = append(view.Files, s.fileRow(repo, m.Digest, *c.Config, "(config)"))
+	if config := realConfig(c); config != nil {
+		view.Files = append(view.Files, s.fileRow(repo, m.Digest, *config, "(config)"))
 	}
 	for _, l := range c.Layers {
 		view.Files = append(view.Files, s.fileRow(repo, m.Digest, l, "(no name)"))
@@ -263,7 +271,7 @@ func (s *server) artifact(w http.ResponseWriter, r *http.Request, repo, ref, sep
 	// The rest of the page is still true, so show it without the list.
 	refs, err := s.store.Referrers(repo, m.Digest)
 	if err != nil {
-		slog.Error("web page could not list referrers", "repository", repo, "digest", m.Digest, "error", err)
+		s.log.Error("web page could not list referrers", "repository", repo, "digest", m.Digest, "error", err)
 	}
 	for _, d := range refs {
 		view.Referrers = append(view.Referrers, s.linkRow(repo, d))

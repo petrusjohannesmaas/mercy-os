@@ -5,6 +5,12 @@ import (
 	"fmt"
 )
 
+const (
+	defaultRoot      = "/var/lib/mercy-registry"
+	defaultMaxUpload = 4 << 30
+	defaultMinFree   = 2 << 30
+)
+
 type config struct {
 	listen      string
 	root        string
@@ -26,9 +32,9 @@ func parseServeFlags(args []string, getenv func(string) string, t terminal) (con
 		}
 		return fallback
 	}
-	maxUpload, minFree := sizeFlag{4 << 30}, sizeFlag{2 << 30}
+	maxUpload, minFree := sizeFlag{defaultMaxUpload}, sizeFlag{defaultMinFree}
 	for name, f := range map[string]*sizeFlag{"MAX_UPLOAD": &maxUpload, "MIN_FREE": &minFree} {
-		if v := getenv("MERCY_REGISTRY_" + name); v != "" {
+		if v := env(name, ""); v != "" {
 			if err := f.Set(v); err != nil {
 				return config{}, fmt.Errorf("MERCY_REGISTRY_%s: %w", name, err)
 			}
@@ -37,7 +43,7 @@ func parseServeFlags(args []string, getenv func(string) string, t terminal) (con
 
 	var c config
 	fs.StringVar(&c.listen, "listen", env("LISTEN", ":5000"), "address to listen on")
-	fs.StringVar(&c.root, "root", env("ROOT", "/var/lib/mercy-registry"), "directory that holds the data")
+	fs.StringVar(&c.root, "root", env("ROOT", defaultRoot), "directory that holds the data")
 	fs.StringVar(&c.credentials, "credentials", env("CREDENTIALS", ""), "file of user:hash lines, without it the registry is read-only")
 	fs.Var(&maxUpload, "max-upload", "largest upload, such as 4GiB")
 	fs.Var(&minFree, "min-free", "refuse uploads when less disk than this is free, such as 2GiB")

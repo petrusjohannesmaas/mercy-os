@@ -50,13 +50,14 @@ func TestLogging(t *testing.T) {
 	if err := json.Unmarshal([]byte(lines[0]), &rec); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]any{"client": "192.0.2.7", "user": testUser, "method": "POST", "repository": "mercy/base", "status": 201.0}
+	want := map[string]any{"client": "192.0.2.7", "user": testUser, "method": "POST", "repository": "mercy/base", "status": 201.0,
+		"reference": sum(data).String(), "bytes_received": float64(len(data))}
 	for k, v := range want {
 		if rec[k] != v {
 			t.Errorf("%s = %v, want %v", k, rec[k], v)
 		}
 	}
-	for _, k := range []string{"time", "bytes", "duration_ms", "reference"} {
+	for _, k := range []string{"time", "bytes", "duration_ms"} {
 		if _, ok := rec[k]; !ok {
 			t.Errorf("record has no %s", k)
 		}

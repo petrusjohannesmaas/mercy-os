@@ -198,13 +198,14 @@ func (f *FS) AppendUpload(repo, id string, offset int64, data io.Reader) (int64,
 	if offset >= 0 && offset != s.size {
 		return s.size, ErrUploadRange
 	}
-	if err := f.checkSpace(); err != nil {
-		return s.size, err
+	werr := f.checkSpace()
+	if werr == nil {
+		werr = diskErr(f.appendData(id, s, data))
 	}
-	werr := f.appendData(id, s, data)
-	if errors.Is(werr, ErrTooLarge) {
-		f.removeSession(id, s)
-		return 0, werr
+	// Neither can be put right by sending more. Keeping the data would also hold on to the
+	// space that the next upload needs.
+	if errors.Is(werr, ErrTooLarge) || errors.Is(werr, ErrDiskFull) {
+		return 0, errors.Join(werr, f.removeSession(id, s))
 	}
 	if werr != nil {
 		// Some bytes may have reached the file. Throw the hash and size away so they are
@@ -213,7 +214,7 @@ func (f *FS) AppendUpload(repo, id string, offset int64, data io.Reader) (int64,
 		if err := f.restore(id, s); err != nil {
 			return 0, err
 		}
-		return s.size, diskErr(werr)
+		return s.size, werr
 	}
 	return s.size, nil
 }
@@ -287,8 +288,7 @@ func (f *FS) FinishUpload(repo, id string, d digest.Digest) error {
 		return err
 	}
 	if got != d {
-		f.removeSession(id, s)
-		return ErrDigestInvalid
+		return errors.Join(ErrDigestInvalid, f.removeSession(id, s))
 	}
 	if err := syncFile(dataPath); err != nil {
 		return err
@@ -325,21 +325,18 @@ func syncFile(path string) error {
 }
 
 // commitBlob moves a verified upload into blobs/ and links it to the repository. The
-// caller holds f.mu. When the bytes are already stored the upload is simply dropped later.
-// Writing the link again also refreshes its time, which garbage collection reads.
+// caller holds f.mu. It replaces a file that is already there: the bytes are the same, unless
+// the old file was damaged, and then this repairs it. Writing the link again also refreshes its
+// time, which garbage collection reads.
 func (f *FS) commitBlob(repo string, d digest.Digest, dataPath string) error {
 	dst := f.blobPath(d)
-	if _, err := os.Stat(dst); errors.Is(err, os.ErrNotExist) {
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-			return err
-		}
-		if err := os.Rename(dataPath, dst); err != nil {
-			return err
-		}
-		if err := syncDir(filepath.Dir(dst)); err != nil {
-			return err
-		}
-	} else if err != nil {
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	if err := os.Rename(dataPath, dst); err != nil {
+		return err
+	}
+	if err := syncDir(filepath.Dir(dst)); err != nil {
 		return err
 	}
 	return f.writeFile(f.linkPath(repo, blobsDir, d), nil)

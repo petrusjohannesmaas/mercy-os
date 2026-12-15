@@ -3,10 +3,13 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/petrusjohannesmaas/mercy-os/registry/internal/storage"
 )
 
 func TestBase(t *testing.T) {
@@ -136,23 +139,19 @@ func TestErrorMapping(t *testing.T) {
 		code   string
 	}{
 		{errUnsupportedType, 415, "MANIFEST_INVALID"},
+		{storage.ErrTooLarge, 413, "SIZE_INVALID"},
+		{storage.ErrInUse, 409, "DENIED"},
+		{errors.Join(storage.ErrDigestInvalid, errUnknownForTest("remove /var/lib/mercy-registry/x")), 400, "DIGEST_INVALID"},
 		{errBadUpload, 400, "BLOB_UPLOAD_INVALID"},
 		{errBadPagination, 400, "PAGINATION_NUMBER_INVALID"},
 		{errUnknownForTest("open /var/lib/mercy-registry/secret: permission denied"), 500, "UNKNOWN"},
-	}
-	for _, e := range errorTable {
-		tests = append(tests, struct {
-			err    error
-			status int
-			code   string
-		}{e.target, e.status, e.code})
 	}
 	for _, tt := range tests {
 		rec := httptest.NewRecorder()
 		s.fail(rec, httptest.NewRequest("GET", "/v2/", nil), tt.err)
 		wantError(t, rec, tt.status, tt.code)
-		if tt.status == 500 && strings.Contains(rec.Body.String(), "/var/lib") {
-			t.Errorf("a 500 leaked a path: %s", rec.Body.String())
+		if strings.Contains(rec.Body.String(), "/var/lib") {
+			t.Errorf("the reply leaked a path: %s", rec.Body.String())
 		}
 	}
 }

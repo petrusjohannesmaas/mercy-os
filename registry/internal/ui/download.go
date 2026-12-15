@@ -14,13 +14,12 @@ import (
 // Only a file the manifest lists can be fetched, so the page cannot be used to read any other
 // blob of the repository.
 func (s *server) download(w http.ResponseWriter, r *http.Request, rest string) error {
-	left, fileText, ok := strings.Cut(rest, "@")
+	// The repository name holds no "@", so the first one splits it from the digests.
+	repo, digests, ok := strings.Cut(rest, "@")
 	if !ok {
 		return errNotFound
 	}
-	// The repository name holds no "@", so the first one splits it from the digests.
-	repo := left
-	manifestText, fileText, ok := strings.Cut(fileText, "/")
+	manifestText, fileText, ok := strings.Cut(digests, "/")
 	if !ok {
 		return errNotFound
 	}
@@ -63,8 +62,8 @@ func (s *server) download(w http.ResponseWriter, r *http.Request, rest string) e
 // findFile returns the config or layer of the manifest with this digest. The empty config
 // is not a file.
 func findFile(c storage.Content, d digest.Digest) (v1.Descriptor, bool) {
-	if c.Config != nil && c.Config.Digest == d && d != v1.DescriptorEmptyJSON.Digest && c.Config.MediaType != v1.MediaTypeEmptyJSON {
-		return *c.Config, true
+	if config := realConfig(c); config != nil && config.Digest == d {
+		return *config, true
 	}
 	for _, l := range c.Layers {
 		if l.Digest == d {

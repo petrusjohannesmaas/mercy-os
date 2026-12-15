@@ -289,20 +289,33 @@ func (f *fakeCleaner) CollectGarbage(o storage.GCOptions) (storage.GCResult, err
 func TestCleanupRunsAtStartAndEveryInterval(t *testing.T) {
 	var logs bytes.Buffer
 	f := &fakeCleaner{}
+	ticks := make(chan time.Time)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
-		cleanupLoop(ctx, f, slog.New(slog.NewJSONHandler(&logs, nil)), 10*time.Millisecond)
+		cleanupLoop(ctx, f, slog.New(slog.NewJSONHandler(&logs, nil)), ticks)
 		close(done)
 	}()
-	time.Sleep(100 * time.Millisecond)
+	ticks <- time.Time{}
+	ticks <- time.Time{} // taken only once the first tick's work is done
 	cancel()
 	<-done
-	if f.uploads < 3 || f.uploads != f.collections {
+	if f.uploads != 3 || f.uploads != f.collections {
 		t.Errorf("uploads %d, collections %d", f.uploads, f.collections)
 	}
 	if !strings.Contains(logs.String(), `"uploads_removed":3`) || !strings.Contains(logs.String(), `"bytes_freed":10`) {
 		t.Errorf("the result is not logged: %s", logs.String())
+	}
+}
+
+func TestGCRefusesAFolderThatIsNotARegistry(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "typo")
+	var o output
+	if code := run(context.Background(), []string{"gc", "--root", root}, noEnv, o.terminal("")); code != 1 {
+		t.Fatalf("exit %d", code)
+	}
+	if _, err := os.Stat(root); err == nil {
+		t.Error("gc created the folder")
 	}
 }
 
@@ -340,8 +353,8 @@ func TestGCCommand(t *testing.T) {
 
 func TestGCCommandErrors(t *testing.T) {
 	var o output
-	if code := run(context.Background(), []string{"gc"}, noEnv, o.terminal("")); code != 2 {
-		t.Errorf("no --root: exit %d", code)
+	if code := run(context.Background(), []string{"gc", "extra"}, noEnv, o.terminal("")); code != 2 {
+		t.Errorf("an extra argument: exit %d", code)
 	}
 	root := t.TempDir()
 	store, _ := storage.Open(root, storage.Options{})

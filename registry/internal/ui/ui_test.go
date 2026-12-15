@@ -88,14 +88,6 @@ func TestHeadHasHeadersAndNoBody(t *testing.T) {
 	}
 }
 
-func TestRedirectsWithoutTrailingSlash(t *testing.T) {
-	rec := newEnv(t).get("/ui")
-	wantStatus(t, rec, http.StatusMovedPermanently)
-	if rec.Header().Get("Location") != "/ui/" {
-		t.Errorf("Location %q", rec.Header().Get("Location"))
-	}
-}
-
 func TestStylesheet(t *testing.T) {
 	e := newEnv(t)
 	rec := e.get("/ui/style.css")
@@ -418,11 +410,8 @@ func TestSafeHost(t *testing.T) {
 // A damaged manifest must not take the other versions down with it.
 func TestDamagedManifestOnlyHidesItself(t *testing.T) {
 	var logs strings.Builder
-	old := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
-	defer slog.SetDefault(old)
-
 	e := newEnv(t)
+	e.h = New(e.store, slog.New(slog.NewTextHandler(&logs, nil)))
 	good := e.push("mix", artifact{tags: []string{"good"}, files: []file{{"g", []byte("g")}}})
 	bad := e.push("mix", artifact{tags: []string{"bad"}, files: []file{{"b", []byte("bbb")}}})
 	e.push("other", artifact{tags: []string{"1"}})
@@ -449,12 +438,8 @@ func (brokenStore) Repositories() ([]string, error) { return nil, os.ErrPermissi
 
 func TestInternalErrorIsPlainAndDoesNotLeak(t *testing.T) {
 	var logs strings.Builder
-	old := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
-	defer slog.SetDefault(old)
-
 	rec := httptest.NewRecorder()
-	New(brokenStore{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/ui/", nil))
+	New(brokenStore{}, slog.New(slog.NewTextHandler(&logs, nil))).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/ui/", nil))
 	body := wantStatus(t, rec, http.StatusInternalServerError)
 	wantAbsent(t, body, "permission", "<html")
 	wantContains(t, logs.String(), "permission denied", "level=ERROR")
@@ -464,7 +449,7 @@ func TestInternalErrorIsPlainAndDoesNotLeak(t *testing.T) {
 }
 
 func TestTemplateErrorSendsNothingHalfDone(t *testing.T) {
-	s := New(nil).(*server)
+	s := New(nil, slog.New(slog.DiscardHandler)).(*server)
 	s.pages["notfound"] = brokenTemplate(t)
 	rec := httptest.NewRecorder()
 	s.render(rec, httptest.NewRequest(http.MethodGet, "/ui/x", nil), 200, "notfound", page{})

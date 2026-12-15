@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/petrusjohannesmaas/mercy-os/registry/internal/api"
@@ -49,7 +50,7 @@ func serve(ctx context.Context, cfg config, log *slog.Logger, ready func(net.Add
 		log.Warn("no credentials, the registry is read-only")
 	}
 
-	handler := newHandler(api.New(api.Options{Store: store, Credentials: creds, Logger: log}), ui.New(store))
+	handler := newHandler(api.New(api.Options{Store: store, Credentials: creds, Logger: log}), ui.New(store, log))
 	srv := &http.Server{
 		Handler:           api.Logging(log, handler),
 		ReadHeaderTimeout: 10 * time.Second,
@@ -65,7 +66,9 @@ func serve(ctx context.Context, cfg config, log *slog.Logger, ready func(net.Add
 	cleanupDone := make(chan struct{})
 	go func() {
 		defer close(cleanupDone)
-		cleanupLoop(cleanupCtx, store, log, cleanupEvery)
+		ticker := time.NewTicker(cleanupEvery)
+		defer ticker.Stop()
+		cleanupLoop(cleanupCtx, store, log, ticker.C)
 	}()
 	defer func() {
 		stopCleanup()
@@ -103,11 +106,9 @@ func newHandler(apiHandler, uiHandler http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
 		switch {
-		case p == "/" && isRead(r.Method):
+		case (p == "/" || p == "/ui") && isRead(r.Method):
 			http.Redirect(w, r, "/ui/", http.StatusFound)
-		case p == "/ui" && isRead(r.Method):
-			http.Redirect(w, r, "/ui/", http.StatusFound)
-		case len(p) >= 4 && p[:4] == "/ui/":
+		case strings.HasPrefix(p, "/ui/"):
 			uiHandler.ServeHTTP(w, r)
 		default:
 			apiHandler.ServeHTTP(w, r) // also answers unknown paths with a JSON 404
@@ -123,16 +124,14 @@ type cleaner interface {
 	CollectGarbage(storage.GCOptions) (storage.GCResult, error)
 }
 
-// cleanupLoop cleans once at start and then every interval, until ctx ends.
-func cleanupLoop(ctx context.Context, store cleaner, log *slog.Logger, every time.Duration) {
+// cleanupLoop cleans once at start and then on every tick, until ctx ends.
+func cleanupLoop(ctx context.Context, store cleaner, log *slog.Logger, ticks <-chan time.Time) {
 	cleanupOnce(store, log)
-	ticker := time.NewTicker(every)
-	defer ticker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-ticks:
 			cleanupOnce(store, log)
 		}
 	}

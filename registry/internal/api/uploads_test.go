@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -46,6 +47,20 @@ func TestChunkedUpload(t *testing.T) {
 		t.Fatalf("pulled %q", rec.Body.String())
 	}
 	wantError(t, do(t, h, "GET", loc, nil), 404, "BLOB_UPLOAD_UNKNOWN")
+}
+
+func TestRangedChunkNeedsALength(t *testing.T) {
+	h := newServer(t, testCredentials(t))
+	loc := do(t, h, "POST", "/v2/a/blobs/uploads/", nil).Header().Get("Location")
+	req := httptest.NewRequest("PATCH", loc, strings.NewReader("123456"))
+	req.ContentLength = -1 // what a chunked request looks like
+	req.Header.Set("Content-Range", "0-4")
+	req.SetBasicAuth(testUser, testPassword)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	wantError(t, rec, 411, "BLOB_UPLOAD_INVALID")
+	// Nothing was kept, so the right request still works.
+	wantStatus(t, do(t, h, "PATCH", loc, []byte("12345"), "Content-Range", "0-4"), 202)
 }
 
 func TestPutWithoutBody(t *testing.T) {

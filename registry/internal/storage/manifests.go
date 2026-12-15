@@ -70,7 +70,7 @@ func (f *FS) PutManifest(repo string, put ManifestPut) (Manifest, error) {
 	}
 	for _, tag := range put.Tags {
 		if err := checkTag(tag); err != nil {
-			return Manifest{}, err
+			return Manifest{}, invalid("tag %q is not valid", tag)
 		}
 	}
 	d, err := manifestDigest(put)
@@ -82,19 +82,20 @@ func (f *FS) PutManifest(repo string, put ManifestPut) (Manifest, error) {
 		return Manifest{}, err
 	}
 
+	if err := f.checkSpace(); err != nil {
+		return Manifest{}, err
+	}
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if err := f.checkReferences(repo, c); err != nil {
 		return Manifest{}, err
 	}
 	// Bytes first, then the link, then the tags, so a reader never finds a tag that
-	// points at something missing.
-	if _, err := os.Stat(f.blobPath(d)); errors.Is(err, os.ErrNotExist) {
-		if err := f.writeFile(f.blobPath(d), put.Body); err != nil {
-			return Manifest{}, diskErr(err)
-		}
-	} else if err != nil {
-		return Manifest{}, err
+	// points at something missing. Bytes that are already there are written again, which
+	// repairs a damaged file.
+	if err := f.writeFile(f.blobPath(d), put.Body); err != nil {
+		return Manifest{}, diskErr(err)
 	}
 	if err := f.writeFile(f.linkPath(repo, manifestsDir, d), []byte(put.MediaType)); err != nil {
 		return Manifest{}, diskErr(err)
@@ -182,26 +183,35 @@ func allDescriptors(c Content) []v1.Descriptor {
 	return append(out, c.Manifests...)
 }
 
-// checkReferences makes sure what the manifest points at is in the repository. A subject
-// may be missing, and so may layers that are not distributed.
+// checkReferences makes sure what the manifest points at is in the repository, with the size
+// it states. A subject may be missing, and so may layers that are not distributed.
 func (f *FS) checkReferences(repo string, c Content) error {
-	missing := func(kind string, d digest.Digest) error {
-		return fmt.Errorf("%w: %s %s", ErrManifestBlobUnknown, kind, d)
+	check := func(kind string, desc v1.Descriptor) error {
+		info, err := os.Stat(f.blobPath(desc.Digest))
+		if err != nil || !f.hasLink(repo, kind, desc.Digest) {
+			return fmt.Errorf("%w: %s", ErrManifestBlobUnknown, desc.Digest)
+		}
+		if info.Size() != desc.Size {
+			return invalid("%s is %d bytes, not %d", desc.Digest, info.Size(), desc.Size)
+		}
+		return nil
 	}
-	if c.Config != nil && !f.hasLink(repo, blobsDir, c.Config.Digest) {
-		return missing("config", c.Config.Digest)
+	if c.Config != nil {
+		if err := check(blobsDir, *c.Config); err != nil {
+			return err
+		}
 	}
 	for _, l := range c.Layers {
 		if strings.HasPrefix(l.MediaType, nondistributablePrefix) {
 			continue
 		}
-		if !f.hasLink(repo, blobsDir, l.Digest) {
-			return missing("layer", l.Digest)
+		if err := check(blobsDir, l); err != nil {
+			return err
 		}
 	}
 	for _, m := range c.Manifests {
-		if !f.hasLink(repo, manifestsDir, m.Digest) {
-			return missing("manifest", m.Digest)
+		if err := check(manifestsDir, m); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -216,8 +226,8 @@ func refersTo(c Content, d digest.Digest) bool {
 	return false
 }
 
-// usedByManifest reports whether another manifest in the repository refers to d. A manifest
-// that cannot be read is skipped here. Garbage collection is the strict one.
+// usedByManifest reports whether another manifest in the repository refers to d. One that
+// cannot be read might, so that is an error and nothing is deleted.
 func (f *FS) usedByManifest(repo string, d digest.Digest) (bool, error) {
 	links, err := listLinks(filepath.Join(f.repoDir(repo), manifestsDir))
 	if err != nil {
@@ -229,7 +239,8 @@ func (f *FS) usedByManifest(repo string, d digest.Digest) (bool, error) {
 		}
 		m, err := f.readManifest(repo, l.Digest)
 		if err != nil {
-			continue
+			// %v, because ErrManifestUnknown would say that d itself was not found.
+			return false, fmt.Errorf("cannot tell what uses %s: %v", d, err)
 		}
 		if refersTo(m.Content, d) {
 			return true, nil

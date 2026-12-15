@@ -2,6 +2,7 @@ package storage
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -126,7 +127,7 @@ func TestManifestIsRefusedWhenInvalid(t *testing.T) {
 	if _, err := s.Tags("a"); !errors.Is(err, ErrNameUnknown) {
 		t.Errorf("Tags: %v", err)
 	}
-	if _, err := s.PutManifest("a", ManifestPut{MediaType: v1.MediaTypeImageManifest, Body: img(good), Tags: []string{"bad tag"}}); !errors.Is(err, ErrTagInvalid) {
+	if _, err := s.PutManifest("a", ManifestPut{MediaType: v1.MediaTypeImageManifest, Body: img(good), Tags: []string{"bad tag"}}); !errors.Is(err, ErrManifestInvalid) {
 		t.Errorf("bad tag: %v", err)
 	}
 	if _, err := s.PutManifest("a", ManifestPut{MediaType: v1.MediaTypeImageManifest, Body: img(good), Tags: []string{"ok"}}); err != nil {
@@ -315,7 +316,7 @@ func TestReferrersAnnotationsAndIndexFallback(t *testing.T) {
 	// An index with a subject and no artifactType has no fallback.
 	child := pushImage(t, s, "a", nil, nil, "", "child")
 	body := `{"schemaVersion":2,"mediaType":"` + v1.MediaTypeImageIndex + `","manifests":[{"mediaType":"` + child.MediaType +
-		`","digest":"` + child.Digest.String() + `","size":1}],"subject":{"mediaType":"` + base.MediaType + `","digest":"` +
+		`","digest":"` + child.Digest.String() + `","size":` + strconv.Itoa(len(child.Body)) + `}],"subject":{"mediaType":"` + base.MediaType + `","digest":"` +
 		base.Digest.String() + `","size":1},"annotations":{"k":"v"}}`
 	idx, err := s.PutManifest("a", ManifestPut{MediaType: v1.MediaTypeImageIndex, Body: []byte(body)})
 	must(t, err)

@@ -4,7 +4,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"time"
+	"os"
+	"path/filepath"
 
 	"github.com/petrusjohannesmaas/mercy-os/registry/internal/storage"
 )
@@ -13,18 +14,22 @@ import (
 func gcCommand(args []string, t terminal) error {
 	fs := flag.NewFlagSet("mercy-registry gc", flag.ContinueOnError)
 	fs.SetOutput(t.err)
-	root := fs.String("root", "", "directory that holds the data (required)")
+	root := fs.String("root", defaultRoot, "directory that holds the data")
 	untagged := fs.Bool("untagged", false, "also remove manifests that no tag or other manifest needs")
-	grace := fs.Duration("grace", 24*time.Hour, "keep anything newer than this")
+	grace := fs.Duration("grace", gcGrace, "keep anything newer than this")
 	if err := fs.Parse(args); err != nil {
 		return errUsage
 	}
-	if *root == "" || fs.NArg() > 0 {
-		fmt.Fprintln(t.err, "usage: mercy-registry gc --root DIR [--untagged] [--grace 24h]")
+	if fs.NArg() > 0 {
+		fmt.Fprintln(t.err, "usage: mercy-registry gc [--root DIR] [--untagged] [--grace 24h]")
 		return errUsage
 	}
 	if *grace < 0 {
 		return errors.New("--grace must not be negative")
+	}
+	// Open would create a missing folder, and a mistyped path would look like a clean registry.
+	if _, err := os.Stat(filepath.Join(*root, "repositories")); err != nil {
+		return fmt.Errorf("%s does not hold a registry: %w", *root, err)
 	}
 	// Open takes the lock on the directory, so this fails while the service runs.
 	store, err := storage.Open(*root, storage.Options{})

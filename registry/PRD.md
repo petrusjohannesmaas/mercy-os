@@ -89,7 +89,7 @@ The registry implements all four parts of the [OCI Distribution Spec](https://gi
 - **Mounting:** the client must name the source repository with `from`. Without it the registry starts a normal upload, so nobody can use a digest to find out what other repositories hold.
 - **Artifacts:** the `artifactType` field and the empty config descriptor (`application/vnd.oci.empty.v1+json`) are accepted, because `oras` uses them for non-image files such as the ISO.
 - **Responses:** blob and manifest responses carry `Docker-Content-Digest` and `Content-Length`. A manifest is served with the media type it was stored with.
-- **Errors:** every error uses the spec's JSON body, `{"errors":[{"code":"…","message":"…"}]}`, with the spec's codes (`BLOB_UNKNOWN`, `BLOB_UPLOAD_UNKNOWN`, `MANIFEST_UNKNOWN`, `NAME_INVALID`, `NAME_UNKNOWN` and so on).
+- **Errors:** every error uses the spec's JSON body, `{"errors":[{"code":"…","message":"…"}]}`, with the spec's codes (`BLOB_UNKNOWN`, `BLOB_UPLOAD_UNKNOWN`, `MANIFEST_UNKNOWN`, `NAME_INVALID`, `NAME_UNKNOWN` and so on). The one exception is a `Range` that a download can't satisfy, where Go's own file server answers with plain text.
 
 ### Web interface
 
@@ -151,7 +151,8 @@ Blobs with a `sha512` digest go in matching `sha512` folders.
 - **Concurrency:** blobs never change after they're written, so they need no locking. Every other change takes one lock for the whole store. These changes are tiny file writes, so one lock is enough. Upload data is written outside it.
 - **Abandoned uploads:** sessions untouched for 24 hours are deleted at start-up and once an hour after that.
 - **Deleting:** a delete removes links and tags, not bytes. A blob or manifest that another manifest in the repository still needs can't be deleted, so a tag never points at something broken.
-- **Clean-up:** the same hourly job removes blobs that no manifest uses, then the bytes that no repository links to. Blobs uploaded in the last 24 hours are left alone, because their manifest may still be on its way. If any manifest can't be read, the job stops and deletes nothing.
+- **Clean-up:** the same hourly job removes blobs that no manifest uses, then the bytes that no repository links to. Blobs uploaded in the last 24 hours are left alone, because their manifest may still be on its way. If any manifest can't be read, the job stops and deletes nothing, and a delete in that repository is refused.
+- **Repair:** pushing a file again replaces the stored copy, so a damaged one can be fixed by a new push.
 - **Untagged versions:** moving a tag leaves the old version stored and pullable by digest. `mercy-registry gc --untagged` removes such versions. It is never automatic, and needs the service stopped.
 
 The layout is deliberately not the OCI image layout format. One layout per repository would store shared blobs more than once, and a single layout for everything can't keep repositories apart.
@@ -184,7 +185,7 @@ The API handlers and the web interface talk to storage only through a `Store` in
 - **Streaming:** uploads are copied straight to disk while being hashed. Downloads use `http.ServeContent`, which also gives `HEAD` and `Range` support. Memory use stays under 100 MB during a 1.5 GB push.
 - **Speed:** pushing a 1.5 GB ISO over a gigabit LAN finishes in under a minute.
 - **Configuration:** command-line flags, each with an environment variable override: `--listen` (default `:5000`), `--root` (default `/var/lib/mercy-registry`), `--credentials` (path to the push credentials file), `--max-upload` and `--min-free`. Without a credentials file the registry is read-only.
-- **Logging:** structured JSON logs to stdout with `log/slog`, collected by journald. Each request logs time, client address, user, method, repository, reference or digest, status, bytes and duration. These records are the first step towards Mercy Logs.
+- **Logging:** structured JSON logs to stdout with `log/slog`, collected by journald. Each request logs time, client address, user, method, repository, reference or digest, status, bytes sent and received, and duration. These records are the first step towards Mercy Logs.
 - **Shutdown:** on `SIGTERM` the registry stops accepting connections and gives in-flight requests up to 30 seconds to finish.
 
 ### Testing

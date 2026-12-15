@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -9,6 +10,9 @@ import (
 
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
+
+// errUsage means the arguments were wrong and the usage text was already printed.
+var errUsage = errors.New("usage")
 
 // terminal is where a command reads and writes, so tests can replace it.
 type terminal struct {
@@ -21,7 +25,7 @@ const usage = `Usage:
   mercy-registry [serve] [--listen :5000] [--root DIR] [--credentials FILE]
                  [--max-upload 4GiB] [--min-free 2GiB]
   mercy-registry hash-password USER    reads the password on standard input
-  mercy-registry gc --root DIR [--untagged] [--grace 24h]
+  mercy-registry gc [--root DIR] [--untagged] [--grace 24h]
   mercy-registry version
 
 Each serve flag has an environment variable: MERCY_REGISTRY_LISTEN, MERCY_REGISTRY_ROOT,
@@ -54,7 +58,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, t termi
 	switch {
 	case err == nil:
 		return 0
-	case err == errUsage:
+	case errors.Is(err, errUsage):
 		return 2
 	}
 	fmt.Fprintln(t.err, "mercy-registry:", err)

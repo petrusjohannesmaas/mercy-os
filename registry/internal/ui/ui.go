@@ -27,13 +27,14 @@ var errNotFound = errors.New("not found")
 
 type server struct {
 	store   storage.Store
+	log     *slog.Logger
 	pages   map[string]*template.Template
 	css     []byte
 	cssETag string
 }
 
 // New returns the handler for everything under /ui/.
-func New(store storage.Store) http.Handler {
+func New(store storage.Store, log *slog.Logger) http.Handler {
 	funcs := template.FuncMap{"size": sizeHTML, "when": whenHTML}
 	pages := map[string]*template.Template{}
 	for _, name := range []string{"repos", "repo", "artifact", "notfound"} {
@@ -44,7 +45,7 @@ func New(store storage.Store) http.Handler {
 		panic(err) // the file is embedded, so this is a build mistake
 	}
 	sum := sha256.Sum256(css)
-	return &server{store: store, pages: pages, css: css, cssETag: `"` + hex.EncodeToString(sum[:8]) + `"`}
+	return &server{store: store, log: log, pages: pages, css: css, cssETag: `"` + hex.EncodeToString(sum[:8]) + `"`}
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -62,9 +63,6 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
 	var err error
 	switch {
-	case p == "/ui":
-		http.Redirect(w, r, "/ui/", http.StatusMovedPermanently)
-		return
 	case p == "/ui/":
 		err = s.repositories(w, r)
 	case p == "/ui/style.css":
@@ -97,11 +95,11 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 			return
 		}
 	}
-	slog.Error("web page failed", "path", r.URL.Path, "error", err)
-	plainError(w, r)
+	s.log.Error("web page failed", "path", r.URL.Path, "error", err)
+	plainError(w)
 }
 
-func plainError(w http.ResponseWriter, r *http.Request) {
+func plainError(w http.ResponseWriter) {
 	http.Error(w, "Internal server error", http.StatusInternalServerError)
 }
 
@@ -109,8 +107,8 @@ func plainError(w http.ResponseWriter, r *http.Request) {
 func (s *server) render(w http.ResponseWriter, r *http.Request, status int, name string, data any) {
 	var buf bytes.Buffer
 	if err := s.pages[name].ExecuteTemplate(&buf, "base", data); err != nil {
-		slog.Error("web template failed", "page", name, "error", err)
-		plainError(w, r)
+		s.log.Error("web template failed", "page", name, "error", err)
+		plainError(w)
 		return
 	}
 	h := w.Header()

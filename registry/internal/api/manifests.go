@@ -2,7 +2,6 @@ package api
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -67,9 +66,6 @@ func (s *Server) putManifest(w http.ResponseWriter, r *http.Request, rt route) {
 		put.Tags = []string{rt.ref}
 	}
 	m, err := s.store.PutManifest(rt.name, put)
-	if errors.Is(err, storage.ErrTagInvalid) {
-		err = fmt.Errorf("%w: %v", storage.ErrManifestInvalid, err)
-	}
 	if err != nil {
 		s.fail(w, r, err)
 		return

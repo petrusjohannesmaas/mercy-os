@@ -108,7 +108,8 @@ func pushManifest(t *testing.T, h http.Handler, repo, ref string, extra string, 
 		if i > 0 {
 			layers += ","
 		}
-		layers += fmt.Sprintf(`{"mediaType":"application/octet-stream","digest":%q,"size":1}`, b)
+		size := do(t, h, "HEAD", "/v2/"+repo+"/blobs/"+b.String(), nil).Header().Get("Content-Length")
+		layers += fmt.Sprintf(`{"mediaType":"application/octet-stream","digest":%q,"size":%s}`, b, size)
 	}
 	body := []byte(fmt.Sprintf(`{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json",%s"config":{"mediaType":"application/vnd.oci.empty.v1+json","digest":%q,"size":2},"layers":[%s]}`,
 		extra, config, layers))

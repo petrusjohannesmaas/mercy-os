@@ -15,9 +15,6 @@ const maxPasswordBytes = 72
 // passwordCost is a variable so tests can hash quickly.
 var passwordCost = 12
 
-// errUsage means the usage text was already printed or the arguments were wrong.
-var errUsage = errors.New("usage")
-
 // hashPasswordCommand prints a line for the credentials file.
 func hashPasswordCommand(args []string, t terminal) error {
 	if len(args) != 1 {

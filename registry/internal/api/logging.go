@@ -31,7 +31,10 @@ func Logging(log *slog.Logger, next http.Handler) http.Handler {
 		start := time.Now()
 		info := &requestInfo{}
 		rec := &recorder{ResponseWriter: w}
-		next.ServeHTTP(rec, r.WithContext(context.WithValue(r.Context(), infoKey{}, info)))
+		r = r.WithContext(context.WithValue(r.Context(), infoKey{}, info))
+		received := &countingBody{ReadCloser: r.Body}
+		r.Body = received
+		next.ServeHTTP(rec, r)
 
 		status := rec.status
 		if status == 0 {
@@ -50,9 +53,21 @@ func Logging(log *slog.Logger, next http.Handler) http.Handler {
 			"reference", info.ref,
 			"status", status,
 			"bytes", rec.bytes,
+			"bytes_received", received.n,
 			"duration_ms", float64(time.Since(start).Microseconds())/1000,
 		)
 	})
+}
+
+type countingBody struct {
+	io.ReadCloser
+	n int64
+}
+
+func (b *countingBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	b.n += int64(n)
+	return n, err
 }
 
 // recorder notes the status and the number of body bytes. It passes ReadFrom on, so large

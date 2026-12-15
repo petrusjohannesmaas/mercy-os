@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"html/template"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -37,7 +38,7 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { store.Close() })
-	return &env{t: t, root: root, store: store, h: New(store)}
+	return &env{t: t, root: root, store: store, h: New(store, slog.New(slog.DiscardHandler))}
 }
 
 func (e *env) blob(repo string, data []byte) v1.Descriptor {

@@ -12,6 +12,7 @@ import (
 var (
 	errUnsupportedType = errors.New("unsupported manifest media type")
 	errBadUpload       = errors.New("invalid upload request")
+	errLengthRequired  = errors.New("a chunk with a Content-Range needs a Content-Length")
 	errBadPagination   = errors.New("n must be a whole number of 0 or more")
 )
 
@@ -23,7 +24,7 @@ var errorTable = []struct {
 	code   string
 }{
 	{storage.ErrNameInvalid, http.StatusBadRequest, "NAME_INVALID"},
-	{storage.ErrTagInvalid, http.StatusNotFound, "MANIFEST_UNKNOWN"}, // PUT turns this into MANIFEST_INVALID
+	{storage.ErrTagInvalid, http.StatusNotFound, "MANIFEST_UNKNOWN"},
 	{storage.ErrDigestInvalid, http.StatusBadRequest, "DIGEST_INVALID"},
 	{storage.ErrNameUnknown, http.StatusNotFound, "NAME_UNKNOWN"},
 	{storage.ErrBlobUnknown, http.StatusNotFound, "BLOB_UNKNOWN"},
@@ -37,6 +38,7 @@ var errorTable = []struct {
 	{storage.ErrInUse, http.StatusConflict, "DENIED"},
 	{errUnsupportedType, http.StatusUnsupportedMediaType, "MANIFEST_INVALID"},
 	{errBadUpload, http.StatusBadRequest, "BLOB_UPLOAD_INVALID"},
+	{errLengthRequired, http.StatusLengthRequired, "BLOB_UPLOAD_INVALID"},
 	{errBadPagination, http.StatusBadRequest, "PAGINATION_NUMBER_INVALID"},
 }
 
@@ -63,15 +65,20 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		if !errors.Is(err, e.target) {
 			continue
 		}
-		message := err.Error()
-		if e.target == storage.ErrDiskFull {
-			message = "the registry does not have enough free disk space to accept this data"
-		}
-		writeError(w, e.status, e.code, message)
+		writeError(w, e.status, e.code, clientMessage(err, e.target))
 		return
 	}
 	s.log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err.Error())
 	writeError(w, http.StatusInternalServerError, "UNKNOWN", "internal error")
+}
+
+// clientMessage is the part of err that is safe to send. Wrapped errors add a detail the client
+// needs. Joined ones also carry a failed clean-up, which may name a file.
+func clientMessage(err, target error) string {
+	if _, joined := err.(interface{ Unwrap() []error }); joined {
+		return target.Error()
+	}
+	return err.Error()
 }
 
 func methodNotAllowed(w http.ResponseWriter, allow string) {

@@ -1,5 +1,5 @@
 ---
-title: "Start At The Base"
+title: "Pick the base"
 description: "A solid foundation is required to build anything robust"
 date: 2026-12-07
 author: "Petrus Johannes Maas"

@@ -8,4 +8,4 @@ cover: '/components/logs.dither.png'
 
 The governance server writes every request, answer and agent action to an append-only log.
 
-IT or compliance staff can open the audit log and see who asked what, when, which agent handled it, and which data and infrastructure it touched.
+IT or compliance staff can open the audit log and see who asked what, when, which agent handled it, and which data and infrastructure it touched. The log also records what was published to Mercy Registry and what was downloaded from it.

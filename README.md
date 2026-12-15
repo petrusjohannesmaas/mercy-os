@@ -49,7 +49,7 @@ Identity provider (the organisation's own)
 Governance server
     ├── Identity and authentication
     ├── Policy enforcement
-    ├── Mercy Registry (the approved agents)
+    ├── Mercy Registry (images, apps, agents and docs)
     ├── Mercy Logs (the audit log)
     └── Routing (cloud or on-premises models)
         └── Agents
@@ -66,7 +66,7 @@ Every employee action goes through the governance server. Mercy Shell never cont
 
 Mercy Base is the locked-down operating system on employee laptops. Every laptop runs the same image, and employees cannot change it. Its only job is to run Mercy Shell. It is not a general-purpose computer.
 
-- A CI pipeline builds it from a minimal base image and gives each build a version number.
+- A CI pipeline builds it from a minimal base image, gives each build a version number and publishes it to Mercy Registry.
 - The root filesystem mounts read-only at boot.
 - It contains no AI logic.
 - Updates ship as new images. Rolling back means booting the previous image.
@@ -89,12 +89,14 @@ Every request passes through the governance server. It holds Mercy Registry and 
 - **Policy enforcement.** It enforces the organisation's rules for which agents each role may use, which data and infrastructure each agent may reach, and which actions each agent may take there. It denies anything a policy does not allow.
 - **Routing.** It passes each request to the right agent and chooses which model provider, cloud or on-premises, that agent uses.
 
-### Mercy Registry (approved agents)
+### Mercy Registry (artifact registry)
 
-Mercy Registry lists every approved agent with its version, the roles that may use it and whether it is enabled.
+Mercy Registry stores every artifact in the framework: the Mercy Base images, the apps, the agents and the framework's own docs. Each one has a version, the roles that may use it and whether it is enabled. Company documents belong in Mercy Library, not here.
 
-- A CI/CD pipeline builds, versions and registers each agent.
-- The governance server sends no requests to an agent until the registry lists it and a policy permits it.
+- A CI/CD pipeline builds and versions each artifact and publishes it to the registry.
+- It identifies every file by its checksum and checks that checksum on each upload and download.
+- It follows the OCI distribution standard, so existing tools can publish to it and download from it.
+- The governance server sends no requests to an agent until the registry lists it as enabled and a policy permits it.
 
 The agents themselves are the organisation's own. Each runs as an isolated service. Some answer questions from company data, and others read from or act on company infrastructure. An agent reaches only the data and infrastructure its policy grants. Model providers are interchangeable, so a company can switch between cloud and on-premises providers without changing Mercy Shell.
 
@@ -109,7 +111,7 @@ An agent reaches Mercy Library through the governance server, like everything el
 
 ### Mercy Logs (audit log)
 
-The governance server writes every request, answer and agent action to Mercy Logs, an append-only log. IT or compliance staff can see who asked what, when, which agent handled it, and which data and infrastructure it touched.
+The governance server writes every request, answer and agent action to Mercy Logs, an append-only log. IT or compliance staff can see who asked what, when, which agent handled it, and which data and infrastructure it touched. The log also records what was published to Mercy Registry and what was downloaded from it.
 
 ### Identity provider
 
@@ -123,4 +125,5 @@ Mercy OS does not store or check passwords. It connects to a self-hosted identit
 
 - `site/` is the project website, [petrusjohannesmaas.github.io/mercy-os](https://petrusjohannesmaas.github.io/mercy-os), built with Astro. `make install` installs its packages, `make run` serves it on localhost and `make build` builds it into `site/dist`. A push to `main` that changes the site, the journal or this README deploys it to GitHub Pages.
 - `site/src/content/components/` has one Markdown file per component. The site shows each one on the home page and at `/components`.
-- `journal/` holds the developer journal, one Markdown file per entry. [journal/README.md](journal/README.md) explains the file names and frontmatter.
+- `journal/` holds the developer journal, one Markdown file per entry. [journal/README.md](https://github.com/petrusjohannesmaas/mercy-os/blob/main/journal/README.md) explains the file names and frontmatter.
+- `research/` holds notes and early experiments. [research/registry_planning.md](https://github.com/petrusjohannesmaas/mercy-os/blob/main/research/registry_planning.md) is the plan for building Mercy Registry in stages.

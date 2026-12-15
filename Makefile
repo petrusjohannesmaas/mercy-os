@@ -4,7 +4,7 @@ DEV_PORT := $(shell sed -n 's/^const DEV_PORT = \([0-9]*\).*/\1/p' site/astro.co
 .DEFAULT_GOAL := dev
 .PHONY: dev run build preview install
 
-# The Astro dev server, served at https://runner.tail9f6fa3.ts.net:$(DEV_PORT)/mercy-os on the tailnet.
+# The Astro dev server, served at https://pj-runner.tail9f6fa3.ts.net:$(DEV_PORT)/mercy-os on the tailnet.
 # Ctrl-C stops the server and closes the tailnet port.
 dev:
 	cd site && dev-https $(DEV_PORT) -- npm run dev

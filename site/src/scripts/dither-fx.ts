@@ -1,21 +1,18 @@
 // Pointer effects for the dithered images (*.dither.png). Each one gets DEFAULT_FX, or the
-// effect its data-fx names (the lab page shows them all). While the pointer is over it, a canvas on top redraws its dots and
-// changes them around the pointer. The <img> stays in the page for its size and as the
-// fallback: touch screens and visitors who ask for reduced motion never get the canvas.
+// effect its data-fx names (the lab page shows them all). While the pointer is over it, a canvas
+// on top redraws its dots and changes them around the pointer. The <img> stays in the page for
+// its size and as the fallback: touch screens and visitors who ask for reduced motion never get
+// the canvas.
 //
 //   lens    a fisheye lens that magnifies the dots under the pointer
 //   magnet  the dots are pushed away from the pointer and spring back
 //   lamp    the scene brightens under the pointer and is dithered again as it moves; needs
 //           data-gray, the greyscale image the dither was made from
-//   spread  the dots turn the accent colour where the pointer passes, then fade back
+//   spread  ink floods in where the pointer passes, then drains back; needs data-gray too
 
 const DEFAULT_FX = 'magnet';
-const ACCENT = rgba(0x00, 0x40, 0xbe); // $accent in global.scss
-const BLACK = rgba(0, 0, 0);
+const ACCENT = rgba(0x00, 0x40, 0xbe); // $accent in global.scss, and the dots in the images
 const SCALE = 3; // canvas pixels per image dot, so dots can move by less than a dot
-const WIPE_IN_MS = 1200; // how long the dots take to turn blue when the pointer comes in
-const WIPE_OUT_MS = 700; // and black again when it leaves
-const WIPE_EDGE = 0.3; // how wide the dithered edge between blue and black is, 0 to 1
 
 // ImageMagick's o4x4 ordered dither, which made the images: a dot is ink when its grey value
 // (0 to 255) is below the matrix entry times 15. The lamp uses it to match the image exactly.
@@ -84,10 +81,6 @@ async function setUp(img: HTMLImageElement) {
   const alpha = (await pixelsOf(img)).data;
   const ink = new Uint8Array(w * h);
   for (let i = 0; i < ink.length; i++) ink[i] = alpha[i * 4 + 3] > 127 ? 1 : 0;
-  // Black dots turn blue on hover. Dots already in a colour (the journal images) stay as
-  // they are, apart from the effect.
-  const first = ink.indexOf(1) * 4;
-  const black = first >= 0 && alpha[first] + alpha[first + 1] + alpha[first + 2] < 96;
 
   let gray: Uint8Array | undefined;
   if (img.dataset.gray) {
@@ -125,10 +118,6 @@ async function setUp(img: HTMLImageElement) {
   new ResizeObserver(fit).observe(img);
   fit();
 
-  // The dots at rest, for the canvas to fade in when the card around the image is hovered.
-  effect.draw(pixels);
-  ctx.putImageData(frame, 0, 0);
-
   // Pointer position to canvas pixels. The image and the canvas both use object-fit: cover,
   // so the image may be cropped on two sides.
   const toCanvas = (e: PointerEvent): [number, number] => {
@@ -140,107 +129,24 @@ async function setUp(img: HTMLImageElement) {
     ];
   };
 
-  // The element whose hover turns the dots blue: the card around the image, or the image.
-  const host = wrap.closest<HTMLElement>('.blog-header, .work-item') ?? wrap;
-
-  // The dots turn blue from where the pointer comes into the host and black again toward
-  // where it leaves: the dots nearest that point turn blue first and black last, in dithered
-  // steps. level is how far the change has gone, 0 (all black, like the image) to 1 (all blue).
-  let level = 0;
-  let target = 0;
-  let last = 0; // time of the last frame
-  let fromX = 0; // the entry or exit point, in canvas pixels
-  let fromY = 0;
-  let near = 0; // distance from that point to the nearest and farthest points of the canvas
-  let far = 1;
-
-  let scores = new Float32Array(0); // every ink dot's score at rest, lowest first
-
-  // How soon a point turns blue, 0 to 1, highest nearest the entry or exit point. The
-  // dither matrix adds a little, so the edge between blue and black is dithered.
-  const score = (x: number, y: number) => {
-    const v = 1 - (Math.hypot(x - fromX, y - fromY) - near) / (far - near);
-    const b = (BAYER[((y / SCALE) & 3) * 4 + ((x / SCALE) & 3)] / 15 - 1) / 15;
-    return v * (1 - WIPE_EDGE) + b * WIPE_EDGE;
-  };
-
-  const turn = (e: PointerEvent, to: number) => {
-    [fromX, fromY] = toCanvas(e);
-    const dx = [0 - fromX, pic.cw - fromX];
-    const dy = [0 - fromY, pic.ch - fromY];
-    near = Math.hypot(Math.max(0, dx[0], -dx[1]), Math.max(0, dy[0], -dy[1]));
-    far = Math.max(near + 1, ...dx.flatMap((x) => dy.map((y) => Math.hypot(x, y))));
-    // Every ink dot's score, in order, so the level can be turned into a share of the dots.
-    const list: number[] = [];
-    for (let j = 0; j < pic.h; j++) {
-      for (let i = 0; i < pic.w; i++) {
-        if (pic.ink[j * pic.w + i]) list.push(score((i + 0.5) * SCALE, (j + 0.5) * SCALE));
-      }
-    }
-    scores = Float32Array.from(list).sort();
-    target = to;
-    last = performance.now();
-    wrap.classList.add('is-lit');
-    start();
-  };
-
-  // Moves level toward target and turns the blue dots black that have not changed yet.
-  const recolour = (now: number): boolean => {
-    const step = (now - last) / (target > level ? WIPE_IN_MS : WIPE_OUT_MS);
-    last = now;
-    if (target > level) level = Math.min(level + step, 1);
-    else if (target < level) level = Math.max(level - step, 0);
-    if (level === 1) return target !== 1;
-    // The share of the dots that are black is 1 - level, so the change runs at an even pace
-    // however the ink is spread over the image.
-    const black = Math.round((1 - level) * scores.length);
-    const cut = black === 0 ? -1 : scores[black - 1];
-    for (let y = 0; y < pic.ch; y++) {
-      const row = y * pic.cw;
-      for (let x = 0; x < pic.cw; x++) {
-        if (pixels[row + x] === ACCENT && score(x, y) <= cut) pixels[row + x] = BLACK;
-      }
-    }
-    return level !== target;
-  };
-
   let running = false;
   const start = () => {
     if (running) return;
     running = true;
     requestAnimationFrame(tick);
   };
-  const tick = (now: number) => {
+  const tick = () => {
     const moving = effect.step();
     effect.draw(pixels);
-    const turning = recolour(now);
     ctx.putImageData(frame, 0, 0);
-    if (moving || turning) {
+    if (moving) {
       requestAnimationFrame(tick);
       return;
     }
     running = false;
-    if (level === 0) {
-      // Every dot is black and home, like the image under the canvas: hide the canvas at
-      // once, then draw the dots blue again for a keyboard focus, which fades them in.
-      canvas.style.transition = 'none';
-      wrap.classList.remove('is-lit', 'is-active');
-      canvas.getBoundingClientRect();
-      canvas.style.transition = '';
-      effect.draw(pixels);
-      ctx.putImageData(frame, 0, 0);
-    } else if (!wrap.matches(':hover')) {
-      wrap.classList.remove('is-active');
-    }
+    // Every dot is home, so the canvas matches the image and can give way to it.
+    if (!wrap.matches(':hover')) wrap.classList.remove('is-active');
   };
-
-  if (black) {
-    host.addEventListener('pointerenter', (e) => turn(e, 1));
-    host.addEventListener('pointerleave', (e) => turn(e, 0));
-  } else {
-    level = target = 1;
-    wrap.classList.add('fx--plain');
-  }
 
   wrap.addEventListener('pointerenter', (e) => {
     effect.enter(...toCanvas(e));
@@ -483,9 +389,7 @@ function lamp(pic: Picture): Effect {
 // A field of heat, one value a dot. The pointer heats the dots around it and every dot cools a
 // little each frame, so the pointer leaves a trail that fades. Heat darkens the greyscale
 // image (when data-gray gives one), which is dithered again, so ink floods in where the
-// pointer passes. A dot is drawn in the accent colour when its heat beats its place in the
-// dither matrix, so the colour fades in dithered steps from solid blue near the pointer to
-// black at the edge of the trail. Where nothing is hot the dots match the image exactly.
+// pointer passes and drains back along the trail. Where nothing is hot the dots match the image.
 function spread(pic: Picture): Effect {
   const RADIUS = 80; // in dots
   const COOLING = 0.97;
@@ -543,7 +447,7 @@ function spread(pic: Picture): Effect {
           const m = BAYER[(j & 3) * 4 + (i & 3)];
           const on = pic.gray ? pic.gray[k] - DARKEN * heat[k] < m : pic.ink[k];
           if (!on) continue;
-          fillDot(pic, pixels, i * SCALE, j * SCALE, heat[k] * 255 > m ? ACCENT : BLACK);
+          fillDot(pic, pixels, i * SCALE, j * SCALE, ACCENT);
         }
       }
     },

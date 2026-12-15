@@ -4,7 +4,7 @@ import sitemap from '@astrojs/sitemap';
 
 // The port `dev-port claim mercy-os` gave this project (~/Code/ports.toml on runner).
 // The root Makefile reads it from here, and `dev-https` serves it at
-// https://runner.tail9f6fa3.ts.net:8119 on the tailnet.
+// https://pj-runner.tail9f6fa3.ts.net:8119 on the tailnet.
 const DEV_PORT = 8119;
 
 export default defineConfig({
@@ -21,8 +21,8 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: DEV_PORT,
-    // The hostname dev-https serves on the tailnet.
-    allowedHosts: ['runner.tail9f6fa3.ts.net'],
+    // The hostnames dev-https serves on the tailnet, one per machine.
+    allowedHosts: ['runner.tail9f6fa3.ts.net', 'pj-runner.tail9f6fa3.ts.net'],
   },
   vite: {
     // Exit instead of moving to the next port when `tailscale serve` holds this one.

@@ -70,7 +70,7 @@ Gives you 18px / 1.65, max 65ch, Plex Sans H2/H3, Plex Mono Italic blockquote, g
 
 ## Imagery
 
-Grayscale (`filter: grayscale(1)`). Editorial / portrait stock.
+Grayscale (`filter: grayscale(1)`). Editorial / portrait stock. The exception is the dithered art (`*.dither.png`), whose dots are the accent blue `#0040be` in the file itself.
 
 ## Do / Don't
 

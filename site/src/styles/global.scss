@@ -18,35 +18,21 @@ img {
 // A 1-bit dithered image, named *.dither.png, is smaller than every slot it fills, so the
 // browser only ever enlarges it. Pixelated scaling keeps each dot a sharp square instead of
 // blurring it to grey.
+// The dots are the accent colour in the file itself, so these images also skip the grayscale
+// filter that the slots put on photos.
 img[src$='.dither.png'] {
   image-rendering: pixelated;
-}
-
-// On hover the dots turn the accent colour: on a home page card, a Components page item, or
-// the image itself. The image's light dots are transparent, so the filter (#accent-ink in
-// BaseLayout) recolours only the black ones. It replaces the slots' grayscale filter. A filter
-// cannot fade, so this instant change is only for an image without a pointer effect (a touch
-// screen, or reduced motion); the canvas below fades the others.
-.blog-header:hover img[src$='.dither.png']:not(.fx img),
-.work-item:hover img[src$='.dither.png']:not(.fx img),
-.work-item:focus-visible img[src$='.dither.png']:not(.fx img),
-img[src$='.dither.png']:hover:not(.fx img) {
-  filter: url(#accent-ink);
+  filter: none !important;
 }
 
 // A pointer effect on a dithered image (data-fx, src/scripts/dither-fx.ts) wraps the image and
-// lays a canvas over it. The script sets the canvas's box to the image's. The canvas draws
-// the dots in the accent colour. When the pointer enters the card or image, the script turns
-// the dots blue starting where it came in, and black toward where it leaves (is-lit). A
-// keyboard focus, which has no point to start from, fades the canvas in.
-$fx-fade: 0.4s ease;
-
+// lays a canvas over it. The script sets the canvas's box to the image's. The canvas draws the
+// same dots in the same colour, so it takes the image's place at once while the effect runs.
 .fx {
   display: block;
   position: relative;
 
   // A block, so it does not sit on a text line with room for descenders under it.
-  // It comes back at once when the effect stops, under a canvas that matches it.
   img {
     display: block;
   }
@@ -57,36 +43,16 @@ $fx-fade: 0.4s ease;
   pointer-events: none;
   object-fit: cover;
   image-rendering: pixelated;
-  opacity: 0;
-  transition: opacity $fx-fade;
+  visibility: hidden;
 }
 
-.blog-header:hover .fx__canvas,
-.work-item:hover .fx__canvas,
-.work-item:focus-visible .fx__canvas,
-.fx:hover .fx__canvas,
 .fx.is-active .fx__canvas {
-  opacity: 1;
+  visibility: visible;
 }
 
-// While the script turns the dots blue or black it shows the canvas at once: the change
-// starts and ends with black dots, the same as the image.
-.fx.is-lit .fx__canvas {
-  opacity: 1;
-  transition: none;
-}
-
-// While the effect runs the dots move, so the image underneath fades out with them.
+// The dots move, so the image underneath must not show through.
 .fx.is-active img {
   opacity: 0;
-  transition: opacity $fx-fade;
-}
-
-// An image whose dots are already in colour (the journal images) does not change colour, so
-// the canvas, which matches it, takes over from it at once.
-.fx--plain .fx__canvas,
-.fx--plain.is-active img {
-  transition: none;
 }
 
 a {
@@ -1513,8 +1479,8 @@ $mobile-bar: 84px;
 
   &__face {
     border-radius: var(--radius);
-    background-color: $accent;
-    color: $blog-bg;
+    background-color: $body-bg;
+    color: #fff;
     clip-path: polygon(0 0, calc(100% - var(--peel)) 0, 100% var(--peel), 100% 100%, 0 100%);
     padding: 28px;
   }
@@ -1559,12 +1525,12 @@ $mobile-bar: 84px;
     margin: 0 0 20px;
   }
 
-  // A square outline button. Filling it on hover keeps the label readable on the accent.
+  // A square outline button. Filling it on hover keeps the label readable on the black.
   &__button {
     display: inline-block;
-    border: 1px solid $blog-bg;
+    border: 1px solid #fff;
     padding: 10px 18px;
-    color: $blog-bg;
+    color: #fff;
     text-decoration: none;
     font-size: 15px;
     letter-spacing: -0.2px;
@@ -1575,12 +1541,12 @@ $mobile-bar: 84px;
 
     &:hover,
     &:focus-visible {
-      background-color: $blog-bg;
-      color: $accent;
+      background-color: #fff;
+      color: $body-bg;
     }
 
     &:focus-visible {
-      outline-color: $blog-bg;
+      outline-color: #fff;
     }
   }
 

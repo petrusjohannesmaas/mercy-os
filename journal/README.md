@@ -30,7 +30,7 @@ The entry starts here.
 | `description` | yes | The line under the title in the lists and on the entry page |
 | `date` | yes | The date in the lists. Entries sort by it, and the oldest is No. 1 |
 | `tags` | no | Tags under the entry's byline |
-| `draft` | no | `true` hides the entry |
+| `draft` | no | `true` keeps the entry off the live site. The dev server still shows it |
 | `author` | no | The byline |
 | `cover` | no | The image at the top of the entry page: a full URL, or a path under `site/public`. Without one, the build generates ASCII art from the title |
 

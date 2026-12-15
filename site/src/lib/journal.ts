@@ -4,9 +4,9 @@ import { coverOrAscii } from './ascii-cover';
 export type JournalEntry = CollectionEntry<'journal'> & { number: number };
 
 // Published journal entries, newest first. Each carries its number in the journal,
-// counted from 1 for the oldest entry.
+// counted from 1 for the oldest entry. The dev server also shows drafts; a build leaves them out.
 export async function getJournal(): Promise<JournalEntry[]> {
-  const entries = (await getCollection('journal', ({ data }) => !data.draft)).sort(
+  const entries = (await getCollection('journal', ({ data }) => import.meta.env.DEV || !data.draft)).sort(
     (a, b) => +a.data.date - +b.data.date || a.id.localeCompare(b.id),
   );
   return entries.map((entry, i) => ({ ...entry, number: i + 1 })).reverse();

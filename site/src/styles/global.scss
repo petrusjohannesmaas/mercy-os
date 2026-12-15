@@ -71,6 +71,7 @@ $accent: #0040be;
 $title-color: #121418;
 $subtitle-color: #161419;
 $border-color: #94918f;
+$sticker-bg: #4a4d52;
 
 // The big titles on the home page: "Mercy" and the card titles beside it.
 $big-title-size: 6.6vw;
@@ -1479,7 +1480,7 @@ $mobile-bar: 84px;
 
   &__face {
     border-radius: var(--radius);
-    background-color: $body-bg;
+    background-color: $sticker-bg;
     color: #fff;
     clip-path: polygon(0 0, calc(100% - var(--peel)) 0, 100% var(--peel), 100% 100%, 0 100%);
     padding: 28px;
@@ -1525,7 +1526,7 @@ $mobile-bar: 84px;
     margin: 0 0 20px;
   }
 
-  // A square outline button. Filling it on hover keeps the label readable on the black.
+  // A square outline button. Filling it on hover keeps the label readable on the grey.
   &__button {
     display: inline-block;
     border: 1px solid #fff;

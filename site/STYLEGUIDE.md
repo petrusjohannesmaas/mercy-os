@@ -9,10 +9,11 @@ Source of truth: [src/styles/global.scss](src/styles/global.scss).
 | Token             | Hex       | Use                                             |
 | ----------------- | --------- | ----------------------------------------------- |
 | `$blog-bg`        | `#f4efe1` | Page background                                 |
-| `$body-bg`        | `#121418` | Dark surfaces (marquee, Sticker, footer, button) |
+| `$body-bg`        | `#121418` | Dark surfaces (marquee, footer, button) |
 | `$title-color`    | `#121418` | Headings                                        |
 | `$subtitle-color` | `#161419` | Body, menu                                      |
 | `$border-color`   | `#94918f` | Column lines, tag and figure boxes              |
+| `$sticker-bg`     | `#4a4d52` | Sticker, under white text                       |
 
 No gradients or shadows, except the Sticker's peeled flap, which needs them to read as paper.
 

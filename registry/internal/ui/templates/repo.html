@@ -1,0 +1,21 @@
+{{define "content"}}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/ui/">Repositories</a> / {{.Name}}</nav>
+<h1>{{.Name}}</h1>
+<div class="scroll" tabindex="0" role="region" aria-label="Tags">
+<table>
+<caption>Tags, most recently pushed first</caption>
+<thead><tr><th scope="col">Tag</th><th scope="col">Digest</th><th scope="col">Artifact type</th><th scope="col" class="num">Size</th><th scope="col">Pushed</th></tr></thead>
+<tbody>
+{{range .Tags}}<tr>
+<th scope="row"><a href="{{.URL}}">{{.Name}}</a></th>
+<td class="mono nowrap" title="{{.Digest}}">{{.Short}}</td>
+{{if .Broken}}<td colspan="2" class="bad">Unreadable, see the server log</td>{{else}}<td class="wrap">{{if .Type}}<span class="mono">{{.Type}}</span>{{else}}<span class="muted">none</span>{{end}}</td>
+<td class="num">{{size .Size}}</td>{{end}}
+<td class="nowrap">{{when .Pushed}}</td>
+</tr>
+{{else}}<tr><td colspan="5" class="muted">This repository has no tags.</td></tr>
+{{end}}</tbody>
+</table>
+</div>
+<p class="muted">Versions pushed without a tag are not listed here.</p>
+{{end}}

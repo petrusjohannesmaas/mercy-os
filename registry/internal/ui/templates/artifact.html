@@ -1,0 +1,81 @@
+{{define "content"}}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/ui/">Repositories</a> / <a href="{{.RepoURL}}">{{.Repo}}</a> / {{.RefShown}}</nav>
+<h1>{{.Repo}}{{.RefSep}}{{.RefShown}}</h1>
+<dl class="facts">
+<dt>Digest</dt><dd class="mono digest">{{.Digest}}</dd>
+<dt>Media type</dt><dd class="mono">{{.MediaType}}</dd>
+<dt>Artifact type</dt><dd>{{if .Type}}<span class="mono">{{.Type}}</span>{{else}}<span class="muted">none</span>{{end}}</dd>
+<dt>Manifest size</dt><dd>{{size .Size}}</dd>
+{{if .Subject}}<dt>Attached to</dt><dd><a class="mono digest" href="{{.Subject.URL}}">{{.Subject.Digest}}</a></dd>{{end}}
+</dl>
+
+<h2>Pull</h2>
+<pre class="command">{{.PullCmd}}</pre>
+
+{{if .Files}}
+<h2>Files</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Files">
+<table>
+<caption>Files in this artifact</caption>
+<thead><tr><th scope="col">Name</th><th scope="col" class="num">Size</th><th scope="col">Download</th><th scope="col">Media type</th></tr></thead>
+<tbody>
+{{range .Files}}<tr>
+<th scope="row" class="wrap">{{.Name}}</th>
+<td class="num">{{size .Size}}</td>
+<td><a href="{{.URL}}">Download</a></td>
+<td class="mono wrap">{{.MediaType}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+</div>
+{{end}}
+
+{{if .Children}}
+<h2>Manifests in this index</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Manifests in this index">
+<table>
+<caption>Manifests listed by this index</caption>
+<thead><tr><th scope="col">Digest</th><th scope="col">Platform</th><th scope="col">Media type</th><th scope="col">Artifact type</th><th scope="col" class="num">Size</th></tr></thead>
+<tbody>
+{{range .Children}}<tr>
+<th scope="row" class="nowrap"><a class="mono" href="{{.URL}}" title="{{.Digest}}">{{.Short}}</a></th>
+<td>{{.Platform}}</td>
+<td class="mono wrap">{{.MediaType}}</td>
+<td class="mono wrap">{{.Type}}</td>
+<td class="num">{{size .Size}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+</div>
+{{end}}
+
+{{if .Annotations}}
+<h2>Annotations</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Annotations">
+<table>
+<caption>Annotations on the manifest</caption>
+<thead><tr><th scope="col">Key</th><th scope="col">Value</th></tr></thead>
+<tbody>
+{{range .Annotations}}<tr><th scope="row" class="mono wrap">{{.Key}}</th><td class="value">{{.Value}}</td></tr>
+{{end}}</tbody>
+</table>
+</div>
+{{end}}
+
+{{if .Referrers}}
+<h2>Attached artifacts</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Attached artifacts">
+<table>
+<caption>Artifacts that point at this one, such as signatures</caption>
+<thead><tr><th scope="col">Digest</th><th scope="col">Artifact type</th><th scope="col" class="num">Size</th></tr></thead>
+<tbody>
+{{range .Referrers}}<tr>
+<th scope="row" class="nowrap"><a class="mono" href="{{.URL}}" title="{{.Digest}}">{{.Short}}</a></th>
+<td class="mono wrap">{{.Type}}</td>
+<td class="num">{{size .Size}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+</div>
+{{end}}
+{{end}}

@@ -1,0 +1,30 @@
+{{define "content"}}
+<h1>Repositories</h1>
+{{if .Repos}}
+<div class="scroll" tabindex="0" role="region" aria-label="Repositories">
+<table>
+<caption>Repositories, most recently pushed first</caption>
+<thead><tr><th scope="col">Repository</th><th scope="col" class="num">Tags</th><th scope="col" class="num">Size</th><th scope="col">Last push</th></tr></thead>
+<tbody>
+{{range .Repos}}<tr>
+<th scope="row" class="wrap"><a href="{{.URL}}">{{.Name}}</a></th>
+{{if .Broken}}<td colspan="3" class="bad">Unreadable, see the server log</td>{{else}}<td class="num">{{.Tags}}</td>
+<td class="num">{{size .Size}}</td>
+<td class="nowrap">{{when .Last}}</td>{{end}}
+</tr>
+{{end}}</tbody>
+</table>
+</div>
+<p class="muted">Size covers the tagged versions, and counts a file they share once. Disk space below covers everything.</p>
+{{else}}
+<div class="empty">
+<p>This registry holds nothing yet. Push a first file with <code>oras</code>, for example:</p>
+<pre class="command">{{.LoginCmd}}</pre>
+<pre class="command">{{.PushCmd}}</pre>
+<p class="muted">Reload this page afterwards and the repository appears here.</p>
+</div>
+{{end}}
+<h2>Disk space</h2>
+{{if .HaveUsage}}<dl class="facts"><dt>Used</dt><dd>{{size .Used}}</dd><dt>Free</dt><dd>{{size .Free}}</dd></dl>
+{{else}}<p class="muted">Disk space could not be read.</p>{{end}}
+{{end}}

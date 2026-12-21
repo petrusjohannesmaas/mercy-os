@@ -1,0 +1,21 @@
+# /etc/systemd/system/mercy-registry.service
+[Unit]
+Description=Mercy Registry
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mercy-registry
+Group=mercy-registry
+ExecStart=/usr/local/bin/mercy-registry serve --listen :5000 --root /var/lib/mercy-registry --credentials /etc/mercy-registry/credentials
+StateDirectory=mercy-registry
+Restart=on-failure
+# The registry gives running requests 30 seconds to finish, so systemd waits a little longer.
+TimeoutStopSec=40
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

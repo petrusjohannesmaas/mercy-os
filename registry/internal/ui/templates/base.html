@@ -1,0 +1,17 @@
+{{define "base"}}<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} | Mercy Registry</title>
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+<header class="site"><a class="brand" href="/ui/">Mercy Registry</a></header>
+<main>
+{{template "content" .}}
+</main>
+<footer><p>Read-only view of the registry.</p></footer>
+</body>
+</html>
+{{end}}

@@ -17,7 +17,7 @@ body {
   font: 1rem/1.5 var(--sans);
 }
 
-header.site, main, footer {
+header.site, main {
   max-width: 62rem;
   margin: 0 auto;
   padding: 0 1rem;
@@ -28,7 +28,6 @@ header.site { padding-top: 1rem; padding-bottom: 0.75rem; border-bottom: 1px sol
 .brand:hover { color: var(--accent); }
 
 main { padding-top: 1.25rem; padding-bottom: 2rem; }
-footer { padding-bottom: 2rem; color: var(--muted); font-size: 0.875rem; }
 
 h1 { font-size: 1.5rem; line-height: 1.25; margin: 0.5rem 0 1rem; overflow-wrap: anywhere; }
 h2 { font-size: 1.125rem; margin: 2rem 0 0.5rem; }
@@ -51,6 +50,7 @@ table { border-collapse: collapse; width: 100%; }
 caption { text-align: left; padding: 0.5rem 0.75rem; color: var(--muted); font-size: 0.875rem; }
 th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.75rem; border-top: 1px solid var(--border); }
 thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+thead:first-child th { border-top: 0; }
 tbody th { font-weight: 600; }
 .num { text-align: right; white-space: nowrap; }
 .nowrap { white-space: nowrap; }

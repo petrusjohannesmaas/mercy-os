@@ -3,7 +3,6 @@
 <h1>{{.Name}}</h1>
 <div class="scroll" tabindex="0" role="region" aria-label="Tags">
 <table>
-<caption>Tags, most recently pushed first</caption>
 <thead><tr><th scope="col">Tag</th><th scope="col">Digest</th><th scope="col">Artifact type</th><th scope="col" class="num">Size</th><th scope="col">Pushed</th></tr></thead>
 <tbody>
 {{range .Tags}}<tr>
@@ -17,5 +16,4 @@
 {{end}}</tbody>
 </table>
 </div>
-<p class="muted">Versions pushed without a tag are not listed here.</p>
 {{end}}

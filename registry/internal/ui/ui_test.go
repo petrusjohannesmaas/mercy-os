@@ -123,7 +123,8 @@ func TestRepositoriesPage(t *testing.T) {
 	wantContains(t, body,
 		`<a href="/ui/r/mercy/base">mercy/base</a>`, `<a href="/ui/r/mercy">mercy</a>`,
 		`<time datetime="2026-12-15T22:40:00Z">15 December 2026, 22:40</time>`,
-		"Used", "Free", "<caption>", "<h1>Repositories</h1>")
+		"Used", "Free", "<h1>Repositories</h1>")
+	wantAbsent(t, body, "<caption>", "Size covers", "<footer>")
 	if strings.Index(body, ">mercy/base<") > strings.Index(body, ">mercy<") {
 		t.Error("the repository pushed last should come first")
 	}
@@ -148,7 +149,8 @@ func TestRepositoryPageListsTagsNewestFirst(t *testing.T) {
 	body := wantStatus(t, e.get("/ui/r/mercy/base"), http.StatusOK)
 	wantContains(t, body, `<a href="/ui/r/mercy/base:new">new</a>`, shortDigest(newest.Digest),
 		"application/vnd.mercy.base.iso", "application/vnd.mercy.config.v1+json",
-		"2 January 2026, 03:04", "not listed")
+		"2 January 2026, 03:04")
+	wantAbsent(t, body, "<caption>", "not listed", "<footer>")
 	i, j, k := strings.Index(body, ">new<"), strings.Index(body, ">plain<"), strings.Index(body, ">old<")
 	if !(i < j && j < k) {
 		t.Errorf("tags are not newest first: %d %d %d", i, j, k)

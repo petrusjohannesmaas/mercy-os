@@ -3,7 +3,6 @@
 {{if .Repos}}
 <div class="scroll" tabindex="0" role="region" aria-label="Repositories">
 <table>
-<caption>Repositories, most recently pushed first</caption>
 <thead><tr><th scope="col">Repository</th><th scope="col" class="num">Tags</th><th scope="col" class="num">Size</th><th scope="col">Last push</th></tr></thead>
 <tbody>
 {{range .Repos}}<tr>
@@ -15,7 +14,6 @@
 {{end}}</tbody>
 </table>
 </div>
-<p class="muted">Size covers the tagged versions, and counts a file they share once. Disk space below covers everything.</p>
 {{else}}
 <div class="empty">
 <p>This registry holds nothing yet. Push a first file with <code>oras</code>, for example:</p>

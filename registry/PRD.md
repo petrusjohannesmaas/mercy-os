@@ -104,7 +104,7 @@ The same binary serves a simple, read-only web interface at `/ui/` (with `/` red
 
 - **Addresses:** names contain slashes, so `/ui/r/mercy/base` could mean the repository `mercy/base` or the tag `base` in `mercy`. A colon or an `@` before the version removes the doubt, and matches what `oras` uses.
 - **Look:** plain and minimal, with the Mercy OS site's background and accent colours.
-- **Built in:** pages are rendered on the server with Go's `html/template`. Templates and one small CSS file are compiled into the binary with `embed`. No JavaScript framework, no build step and no extra dependencies.
+- **Built in:** pages are rendered on the server with Go's `html/template`. Templates, one small CSS file, the logo and the fonts are compiled into the binary with `embed`. No JavaScript framework, no build step and no extra dependencies.
 - **Read-only:** the interface has no forms and changes nothing. It reads through the same `Store` interface as the API.
 - **Listing repositories:** the OCI spec has no standard endpoint for this, so the interface lists the storage's `repositories/` folder directly through the `Store`.
 - **File names:** taken from the `org.opencontainers.image.title` annotation that `oras push` adds to each file.

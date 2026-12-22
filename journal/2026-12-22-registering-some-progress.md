@@ -3,7 +3,6 @@ title: "Registering some progress"
 description: "The registry is built, so where do we go from here?"
 date: 2026-12-22
 author: "Petrus Johannes Maas"
-draft: true
 ---
 
 It was a lot of fun working on this, and it took a lot less code than I imagined. Well, in all honesty, AI is so incredibly competent these days that you don't do much of the writing at all.

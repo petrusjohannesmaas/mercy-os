@@ -17,7 +17,7 @@ import (
 	"github.com/petrusjohannesmaas/mercy-os/registry/internal/storage"
 )
 
-//go:embed templates/*.html static/style.css static/logo.svg static/fonts/*.woff2
+//go:embed templates/*.html static/style.css static/logo.svg static/mark.svg static/fonts/*.woff2
 var assets embed.FS
 
 // The strict policy is safe because the pages use no scripts or inline styles, and load the
@@ -31,6 +31,7 @@ type server struct {
 	log   *slog.Logger
 	pages map[string]*template.Template
 	// static holds the stylesheet, the logo and the fonts, by the path they are served at.
+	// logo.svg is the blue tile for the browser tab, and mark.svg the plain mark for the header.
 	static map[string]staticFile
 }
 
@@ -69,6 +70,7 @@ func New(store storage.Store, log *slog.Logger) http.Handler {
 	static := map[string]staticFile{
 		"/ui/style.css": loadStatic("style.css", "text/css; charset=utf-8", "no-cache"),
 		"/ui/logo.svg":  loadStatic("logo.svg", "image/svg+xml", "no-cache"),
+		"/ui/mark.svg":  loadStatic("mark.svg", "image/svg+xml", "no-cache"),
 	}
 	for _, name := range []string{"ibm-plex-sans-400", "ibm-plex-sans-600", "ibm-plex-sans-700", "ibm-plex-mono-400", "ibm-plex-mono-600"} {
 		file := "fonts/" + name + ".woff2"

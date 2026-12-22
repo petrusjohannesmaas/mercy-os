@@ -104,14 +104,17 @@ func TestStylesheet(t *testing.T) {
 
 func TestLogo(t *testing.T) {
 	e := newEnv(t)
-	wantContains(t, wantStatus(t, e.get("/ui/"), http.StatusOK), `<img src="/ui/logo.svg"`, `rel="icon"`)
-	rec := e.get("/ui/logo.svg")
-	wantContains(t, wantStatus(t, rec, http.StatusOK), "<svg")
-	if got := rec.Header().Get("Content-Type"); got != "image/svg+xml" {
-		t.Errorf("type %q", got)
+	wantContains(t, wantStatus(t, e.get("/ui/"), http.StatusOK),
+		`<img src="/ui/mark.svg"`, `<link rel="icon" type="image/svg+xml" href="/ui/logo.svg">`)
+	for _, target := range []string{"/ui/logo.svg", "/ui/mark.svg"} {
+		rec := e.get(target)
+		wantContains(t, wantStatus(t, rec, http.StatusOK), "<svg")
+		if got := rec.Header().Get("Content-Type"); got != "image/svg+xml" {
+			t.Errorf("%s: type %q", target, got)
+		}
+		again := e.do(http.MethodGet, target, "If-None-Match", rec.Header().Get("ETag"))
+		wantStatus(t, again, http.StatusNotModified)
 	}
-	again := e.do(http.MethodGet, "/ui/logo.svg", "If-None-Match", rec.Header().Get("ETag"))
-	wantStatus(t, again, http.StatusNotModified)
 }
 
 func TestFontsInTheStylesheetAreServed(t *testing.T) {

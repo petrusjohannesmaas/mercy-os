@@ -8,6 +8,8 @@ Mercy OS is a personal project for exploration, learning and experimentation. It
 
 I set out to build an enterprise-ready framework. I have stepped back from that for now. A framework that companies depend on needs contributors and ongoing support that I can't offer, and a flaw in it could expose a company's data. This repository now holds the design as I understand it today and the experiments I build against it. Both will change, so this README describes what each part does rather than what it is built with.
 
+The first part with working code is Mercy Registry, a prototype in [registry/](https://github.com/petrusjohannesmaas/mercy-os/tree/main/registry). The other parts are still designs.
+
 I write about what I try, what breaks and what I learn in the [developer journal](https://petrusjohannesmaas.github.io/mercy-os/journal). Maybe some of it is useful to you. If you want to talk about the project, message me on [LinkedIn](https://www.linkedin.com/in/petrus-maas/).
 
 ## The problem
@@ -98,6 +100,8 @@ Mercy Registry stores every artifact in the framework: the Mercy Base images, th
 - It follows the OCI distribution standard, so existing tools can publish to it and download from it.
 - The governance server sends no requests to an agent until the registry lists it as enabled and a policy permits it.
 
+The prototype stores versioned files, takes pushes and pulls from standard OCI tools and has a read-only web page. It does not have roles, the enabled setting, a pipeline or HTTPS yet.
+
 The agents themselves are the organisation's own. Each runs as an isolated service. Some answer questions from company data, and others read from or act on company infrastructure. An agent reaches only the data and infrastructure its policy grants. Model providers are interchangeable, so a company can switch between cloud and on-premises providers without changing Mercy Shell.
 
 ### Mercy Library (company knowledge)
@@ -125,5 +129,6 @@ Mercy OS does not store or check passwords. It connects to a self-hosted identit
 
 - `site/` is the project website, [petrusjohannesmaas.github.io/mercy-os](https://petrusjohannesmaas.github.io/mercy-os), built with Astro. `make install` installs its packages, `make run` serves it on localhost and `make build` builds it into `site/dist`. A push to `main` that changes the site, the journal or this README deploys it to GitHub Pages.
 - `site/src/content/components/` has one Markdown file per component. The site shows each one on the home page and at `/components`.
+- `registry/` is the Mercy Registry prototype, written in Go. [registry/README.md](https://github.com/petrusjohannesmaas/mercy-os/blob/main/registry/README.md) explains how to run it, test it and put it on a VM.
 - `journal/` holds the developer journal, one Markdown file per entry. [journal/README.md](https://github.com/petrusjohannesmaas/mercy-os/blob/main/journal/README.md) explains the file names and frontmatter.
 - `research/` holds notes and early experiments. [research/registry_planning.md](https://github.com/petrusjohannesmaas/mercy-os/blob/main/research/registry_planning.md) is the plan for building Mercy Registry in stages.

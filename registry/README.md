@@ -50,7 +50,9 @@ The registry reads the credentials file when it starts, so restart it after a ch
 
 ## Put it on the VM
 
-These files have not been tried on a real VM yet.
+These steps were used to set up a Debian 13 VM on Proxmox in December 2026. They log in as root with an SSH key. If the VM has no root password, copy your key to root with `sudo` first.
+
+The registry keeps its files in `/var/lib/mercy-registry`. To put them on their own disk, format the disk and mount it there before step 1.
 
 1. Copy the folder over and prepare the machine, as root: `scp -r deploy root@registry.lan:` and then `ssh root@registry.lan sh deploy/setup-vm.sh`.
 2. Send the program: `make deploy VM=root@registry.lan`. The same command updates it later.
@@ -61,10 +63,20 @@ These files have not been tried on a real VM yet.
    systemctl restart mercy-registry
    ```
 
-   Type the password, press Enter, then Ctrl-D.
+   The screen stays blank and shows no prompt. Type the password, press Enter once, then Ctrl-D.
 4. Set your own subnet in `deploy/nftables.conf`, copy it to `/etc/nftables.conf` and run `systemctl enable --now nftables`. A wrong subnet locks you out of SSH, so keep the Proxmox console open.
 
 Logs: `journalctl -u mercy-registry -o cat`.
+
+### Open the web page over Tailscale
+
+The firewall lets in only your subnet. To open the web page from other devices on your tailnet, run this on the VM as root:
+
+```
+tailscale serve --bg --http=80 http://127.0.0.1:5000
+```
+
+The page is then at `http://<VM name>/ui/`. Do not use port 5000 here. Tailscale and the registry would both try to take it, and the registry may fail to start.
 
 ## Delete a version and free the space
 

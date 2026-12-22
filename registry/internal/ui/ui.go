@@ -17,20 +17,47 @@ import (
 	"github.com/petrusjohannesmaas/mercy-os/registry/internal/storage"
 )
 
-//go:embed templates/*.html static/style.css
+//go:embed templates/*.html static/style.css static/logo.svg static/mark.svg static/fonts/*.woff2
 var assets embed.FS
 
-// The strict policy is safe because the pages use no scripts, images, fonts or inline styles.
-const contentSecurityPolicy = "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+// The strict policy is safe because the pages use no scripts or inline styles, and load the
+// logo and the fonts from here.
+const contentSecurityPolicy = "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 var errNotFound = errors.New("not found")
 
 type server struct {
-	store   storage.Store
-	log     *slog.Logger
-	pages   map[string]*template.Template
-	css     []byte
-	cssETag string
+	store storage.Store
+	log   *slog.Logger
+	pages map[string]*template.Template
+	// static holds the stylesheet, the logo and the fonts, by the path they are served at.
+	// logo.svg is the blue tile for the browser tab, and mark.svg the plain mark for the header.
+	static map[string]staticFile
+}
+
+// staticFile is an embedded file with the headers it is served with.
+type staticFile struct {
+	data        []byte
+	contentType string
+	cache       string
+	etag        string
+}
+
+func loadStatic(name, contentType, cache string) staticFile {
+	data, err := assets.ReadFile("static/" + name)
+	if err != nil {
+		panic(err) // the file is embedded, so this is a build mistake
+	}
+	sum := sha256.Sum256(data)
+	return staticFile{data: data, contentType: contentType, cache: cache, etag: `"` + hex.EncodeToString(sum[:8]) + `"`}
+}
+
+func (f staticFile) serve(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("Content-Type", f.contentType)
+	h.Set("Cache-Control", f.cache)
+	h.Set("ETag", f.etag)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(f.data))
 }
 
 // New returns the handler for everything under /ui/.
@@ -40,12 +67,16 @@ func New(store storage.Store, log *slog.Logger) http.Handler {
 	for _, name := range []string{"repos", "repo", "artifact", "notfound"} {
 		pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(assets, "templates/base.html", "templates/"+name+".html"))
 	}
-	css, err := assets.ReadFile("static/style.css")
-	if err != nil {
-		panic(err) // the file is embedded, so this is a build mistake
+	static := map[string]staticFile{
+		"/ui/style.css": loadStatic("style.css", "text/css; charset=utf-8", "no-cache"),
+		"/ui/logo.svg":  loadStatic("logo.svg", "image/svg+xml", "no-cache"),
+		"/ui/mark.svg":  loadStatic("mark.svg", "image/svg+xml", "no-cache"),
 	}
-	sum := sha256.Sum256(css)
-	return &server{store: store, log: log, pages: pages, css: css, cssETag: `"` + hex.EncodeToString(sum[:8]) + `"`}
+	for _, name := range []string{"ibm-plex-sans-400", "ibm-plex-sans-600", "ibm-plex-sans-700", "ibm-plex-mono-400", "ibm-plex-mono-600"} {
+		file := "fonts/" + name + ".woff2"
+		static["/ui/"+file] = loadStatic(file, "font/woff2", "max-age=86400")
+	}
+	return &server{store: store, log: log, pages: pages, static: static}
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -61,15 +92,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	p := r.URL.Path
+	if f, ok := s.static[p]; ok {
+		f.serve(w, r)
+		return
+	}
 	var err error
 	switch {
 	case p == "/ui/":
 		err = s.repositories(w, r)
-	case p == "/ui/style.css":
-		h.Set("Content-Type", "text/css; charset=utf-8")
-		h.Set("Cache-Control", "no-cache")
-		h.Set("ETag", s.cssETag)
-		http.ServeContent(w, r, "style.css", time.Time{}, bytes.NewReader(s.css))
 	case strings.HasPrefix(p, "/ui/r/"):
 		err = s.repositoryOrArtifact(w, r, strings.TrimPrefix(p, "/ui/r/"))
 	case strings.HasPrefix(p, "/ui/download/"):

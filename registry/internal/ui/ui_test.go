@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -46,9 +47,9 @@ func wantAbsent(t *testing.T, body string, parts ...string) {
 func TestSecurityHeadersOnEveryAnswer(t *testing.T) {
 	e := newEnv(t)
 	e.push("mercy/base", artifact{tags: []string{"1"}, files: []file{{"a.iso", []byte("x")}}})
-	for _, target := range []string{"/ui/", "/ui/style.css", "/ui/r/mercy/base", "/ui/r/mercy/base:1", "/ui/nothing", "/ui/r/Bad%20Name"} {
+	for _, target := range []string{"/ui/", "/ui/style.css", "/ui/logo.svg", "/ui/r/mercy/base", "/ui/r/mercy/base:1", "/ui/nothing", "/ui/r/Bad%20Name"} {
 		h := e.get(target).Header()
-		if got := h.Get("Content-Security-Policy"); got != "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" {
+		if got := h.Get("Content-Security-Policy"); got != "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" {
 			t.Errorf("%s: CSP %q", target, got)
 		}
 		if h.Get("X-Content-Type-Options") != "nosniff" || h.Get("Referrer-Policy") != "no-referrer" {
@@ -57,7 +58,7 @@ func TestSecurityHeadersOnEveryAnswer(t *testing.T) {
 	}
 	// The page must not need anything the policy blocks.
 	body := e.get("/ui/").Body.String()
-	wantAbsent(t, body, "<script", "style=", "<img", "onclick")
+	wantAbsent(t, body, "<script", "style=", "onclick")
 }
 
 func TestOnlyGetAndHead(t *testing.T) {
@@ -73,7 +74,7 @@ func TestOnlyGetAndHead(t *testing.T) {
 
 func TestHeadHasHeadersAndNoBody(t *testing.T) {
 	e := newEnv(t)
-	for _, target := range []string{"/ui/", "/ui/style.css", "/ui/missing"} {
+	for _, target := range []string{"/ui/", "/ui/style.css", "/ui/logo.svg", "/ui/missing"} {
 		rec := e.do(http.MethodHead, target)
 		if rec.Body.Len() != 0 {
 			t.Errorf("%s: HEAD sent a body", target)
@@ -99,6 +100,36 @@ func TestStylesheet(t *testing.T) {
 	again := e.do(http.MethodGet, "/ui/style.css", "If-None-Match", rec.Header().Get("ETag"))
 	wantStatus(t, again, http.StatusNotModified)
 	wantAbsent(t, body, "@import", "url(http")
+}
+
+func TestLogo(t *testing.T) {
+	e := newEnv(t)
+	wantContains(t, wantStatus(t, e.get("/ui/"), http.StatusOK),
+		`<img src="/ui/mark.svg"`, `<link rel="icon" type="image/svg+xml" href="/ui/logo.svg">`)
+	for _, target := range []string{"/ui/logo.svg", "/ui/mark.svg"} {
+		rec := e.get(target)
+		wantContains(t, wantStatus(t, rec, http.StatusOK), "<svg")
+		if got := rec.Header().Get("Content-Type"); got != "image/svg+xml" {
+			t.Errorf("%s: type %q", target, got)
+		}
+		again := e.do(http.MethodGet, target, "If-None-Match", rec.Header().Get("ETag"))
+		wantStatus(t, again, http.StatusNotModified)
+	}
+}
+
+func TestFontsInTheStylesheetAreServed(t *testing.T) {
+	e := newEnv(t)
+	urls := regexp.MustCompile(`url\("([^"]+)"\)`).FindAllStringSubmatch(e.get("/ui/style.css").Body.String(), -1)
+	if len(urls) != 5 {
+		t.Fatalf("the stylesheet names %d fonts, want 5", len(urls))
+	}
+	for _, u := range urls {
+		rec := e.get(u[1])
+		body := wantStatus(t, rec, http.StatusOK)
+		if !strings.HasPrefix(body, "wOF2") || rec.Header().Get("Content-Type") != "font/woff2" {
+			t.Errorf("%s is not served as a woff2 font", u[1])
+		}
+	}
 }
 
 func TestEmptyRepositoriesPageShowsAnExample(t *testing.T) {
@@ -261,7 +292,7 @@ func TestHostileTextIsEscaped(t *testing.T) {
 	m := e.push("evil", artifact{tags: []string{"t"}, annotations: ann, files: files, artifactType: "application/x;<script>"})
 	for _, target := range []string{"/ui/r/evil:t", "/ui/r/evil"} {
 		body := wantStatus(t, e.get(target), 200)
-		wantAbsent(t, body, "<script>", "<img", `"><img`)
+		wantAbsent(t, body, "<script>", "<img src=x", `"><img src=x`)
 		wantContains(t, body, "&lt;script&gt;")
 	}
 	_ = m

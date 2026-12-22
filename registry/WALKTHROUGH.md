@@ -82,7 +82,7 @@ Reading is open, and everything else needs a password (`auth.go`). `GET /v2/` al
 
 Code: `internal/ui/`.
 
-These are plain HTML templates and one CSS file, built into the program. There is no JavaScript. File names and notes in an artifact come from whoever pushed it, so Go's templates escape them, and a strict browser policy blocks scripts as a second defence.
+These are plain HTML templates, one CSS file, the Mercy OS logo and the IBM Plex fonts the website uses, all built into the program. There is no JavaScript. File names and notes in an artifact come from whoever pushed it, so Go's templates escape them, and a strict browser policy blocks scripts as a second defence.
 
 ## Step 8: prove it
 
